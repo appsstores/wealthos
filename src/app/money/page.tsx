@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Sidebar from "../../components/Sidebar";
 import AccountCard from "../../components/AccountCard";
 import AddAccountModal from "../../components/AddAccountModal";
 import DeleteAccountModal from "../../components/DeleteAccountModal";
 import MoneySummaryCard from "../../components/MoneySummaryCard";
-import { defaultAccounts } from "../../data/accounts";
+import {
+  loadAccounts,
+  saveAccounts,
+} from "../../lib/storage";
 import { Account } from "../../types/account";
 
 export default function MoneyPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
+
   const [openModal, setOpenModal] = useState(false);
 
   const [editingAccount, setEditingAccount] =
@@ -19,26 +23,33 @@ export default function MoneyPage() {
   const [deletingAccount, setDeletingAccount] =
     useState<Account | null>(null);
 
-  useEffect(() => {
-    const savedAccounts = localStorage.getItem("wealthos_accounts");
+  const loaded = useRef(false);
+  const firstSave = useRef(true);
 
-    if (savedAccounts) {
-      setAccounts(JSON.parse(savedAccounts));
-    } else {
-      setAccounts(defaultAccounts);
-    }
+  useEffect(() => {
+    const storedAccounts = loadAccounts();
+
+    setAccounts(storedAccounts);
+
+    loaded.current = true;
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(
-      "wealthos_accounts",
-      JSON.stringify(accounts)
-    );
+    if (!loaded.current) return;
+
+    if (firstSave.current) {
+      firstSave.current = false;
+      return;
+    }
+
+    saveAccounts(accounts);
   }, [accounts]);
 
   function saveAccount(account: Account) {
     setAccounts((prev) => {
-      const exists = prev.some((a) => a.id === account.id);
+      const exists = prev.some(
+        (a) => a.id === account.id
+      );
 
       if (exists) {
         return prev.map((a) =>
@@ -54,19 +65,23 @@ export default function MoneyPage() {
   }
 
   function editAccount(id: string) {
-    const account = accounts.find((a) => a.id === id);
+    const account = accounts.find(
+      (a) => a.id === id
+    );
 
-    if (account) {
-      setEditingAccount(account);
-      setOpenModal(true);
-    }
+    if (!account) return;
+
+    setEditingAccount(account);
+    setOpenModal(true);
   }
 
   function deleteAccount() {
     if (!deletingAccount) return;
 
     setAccounts((prev) =>
-      prev.filter((a) => a.id !== deletingAccount.id)
+      prev.filter(
+        (a) => a.id !== deletingAccount.id
+      )
     );
 
     setDeletingAccount(null);
@@ -74,29 +89,47 @@ export default function MoneyPage() {
 
   const summary = useMemo(() => {
     const total = accounts.reduce(
-      (sum, account) => sum + account.balance,
+      (sum, account) =>
+        sum + account.balance,
       0
     );
 
     const bank = accounts
       .filter((a) =>
-        ["Savings", "Current", "Fixed Deposit"].includes(
-          a.accountType
-        )
+        [
+          "Savings",
+          "Current",
+          "Fixed Deposit",
+        ].includes(a.accountType)
       )
-      .reduce((sum, a) => sum + a.balance, 0);
+      .reduce(
+        (sum, a) => sum + a.balance,
+        0
+      );
 
     const wallet = accounts
       .filter((a) =>
-        ["E-Wallet", "Wallet"].includes(a.accountType)
+        [
+          "E-Wallet",
+          "Wallet",
+        ].includes(a.accountType)
       )
-      .reduce((sum, a) => sum + a.balance, 0);
+      .reduce(
+        (sum, a) => sum + a.balance,
+        0
+      );
 
     const investment = accounts
       .filter((a) =>
-        ["Investment", "Crypto"].includes(a.accountType)
+        [
+          "Investment",
+          "Crypto",
+        ].includes(a.accountType)
       )
-      .reduce((sum, a) => sum + a.balance, 0);
+      .reduce(
+        (sum, a) => sum + a.balance,
+        0
+      );
 
     return {
       total,
@@ -106,16 +139,12 @@ export default function MoneyPage() {
     };
   }, [accounts]);
 
-  return (
-    <main className="flex min-h-screen bg-black text-white">
+  return (    <main className="flex min-h-screen bg-black text-white">
       <Sidebar />
 
       <div className="flex-1 p-10">
-
         <div className="flex items-center justify-between">
-
           <div>
-
             <h1 className="text-5xl font-bold">
               💰 Money
             </h1>
@@ -123,7 +152,6 @@ export default function MoneyPage() {
             <p className="mt-3 text-neutral-400">
               Manage all your cash, bank accounts and e-wallets.
             </p>
-
           </div>
 
           <button
@@ -135,66 +163,58 @@ export default function MoneyPage() {
           >
             + Add Account
           </button>
-
         </div>
 
         <div className="mt-10 grid grid-cols-4 gap-5">
-
           <MoneySummaryCard
             title="Spendable Money"
-            value={`RM ${summary.total.toLocaleString(undefined,{
-              minimumFractionDigits:2,
-              maximumFractionDigits:2,
+            value={`RM ${summary.total.toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
             })}`}
           />
 
           <MoneySummaryCard
             title="Bank Accounts"
-            value={`RM ${summary.bank.toLocaleString(undefined,{
-              minimumFractionDigits:2,
-              maximumFractionDigits:2,
+            value={`RM ${summary.bank.toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
             })}`}
           />
 
           <MoneySummaryCard
             title="E-Wallets"
-            value={`RM ${summary.wallet.toLocaleString(undefined,{
-              minimumFractionDigits:2,
-              maximumFractionDigits:2,
+            value={`RM ${summary.wallet.toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
             })}`}
           />
 
           <MoneySummaryCard
             title="Investments"
-            value={`RM ${summary.investment.toLocaleString(undefined,{
-              minimumFractionDigits:2,
-              maximumFractionDigits:2,
+            value={`RM ${summary.investment.toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
             })}`}
           />
-
         </div>
 
         <div className="mt-10 grid grid-cols-2 gap-6">
-
           {accounts.map((account) => (
-
             <AccountCard
               key={account.id}
               id={account.id}
               bank={account.bank}
               accountType={account.accountType}
-              balance={`RM ${account.balance.toLocaleString(undefined,{
-                minimumFractionDigits:2,
-                maximumFractionDigits:2,
+              balance={`RM ${account.balance.toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
               })}`}
               onEdit={editAccount}
               onDelete={() => setDeletingAccount(account)}
             />
-
           ))}
-
         </div>
-
       </div>
 
       <AddAccountModal
@@ -209,11 +229,10 @@ export default function MoneyPage() {
 
       <DeleteAccountModal
         open={!!deletingAccount}
-        accountName={deletingAccount?.bank}
+        accountName={deletingAccount?.bank ?? ""}
         onClose={() => setDeletingAccount(null)}
         onConfirm={deleteAccount}
       />
-
     </main>
   );
 }
