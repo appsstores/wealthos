@@ -1,12 +1,20 @@
+"use client";
+
 import Sidebar from "../components/Sidebar";
-import DashboardCard from "../components/DashboardCard";
+import SummaryCards from "../components/dashboard/SummaryCards";
+import RecentTransactions from "../components/dashboard/RecentTransactions";
+import AccountsOverview from "../components/dashboard/AccountsOverview";
+import TopSpending from "../components/dashboard/TopSpending";
+import MonthlySpendingChart from "../components/dashboard/MonthlySpendingChart";
+import QuickActions from "../components/dashboard/QuickActions";
 
 export default function Home() {
   return (
-    <main className="flex bg-black text-white min-h-screen">
+    <main className="flex min-h-screen bg-black text-white">
       <Sidebar />
 
       <div className="flex-1 p-10">
+
         <h1 className="text-5xl font-bold">
           Good Evening, Hari 👋
         </h1>
@@ -15,32 +23,28 @@ export default function Home() {
           Welcome to your Personal AI Financial Operating System.
         </p>
 
-        <div className="grid grid-cols-2 gap-6 mt-10">
-          <DashboardCard
-            title="Spendable Money"
-            value="RM 8,500"
-            subtitle="Available Today"
-          />
+        <SummaryCards />
 
-          <DashboardCard
-            title="Upcoming Bills"
-            value="RM 2,970"
-            subtitle="This Month"
-          />
+        <div className="mt-10 grid grid-cols-2 gap-6">
 
-          <DashboardCard
-            title="Bitcoin"
-            value="RM 5,025"
-            subtitle="+RM864 Profit"
-          />
+          <RecentTransactions />
 
-          <DashboardCard
-            title="Atlas AI"
-            value="Healthy"
-            subtitle="Looking Good"
-          />
+          <AccountsOverview />
+
+          <TopSpending />
+
+          <MonthlySpendingChart />
+
         </div>
+
+        <div className="mt-10">
+
+          <QuickActions />
+
+        </div>
+
       </div>
+
     </main>
   );
 }
