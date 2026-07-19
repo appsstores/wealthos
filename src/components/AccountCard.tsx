@@ -9,7 +9,7 @@ type AccountCardProps = {
   accountType: string;
   balance: string;
   onEdit: (id: string) => void;
-  onDelete: (id: string) => void;
+  onDelete: () => void;
 };
 
 function getIcon(bank: string) {
@@ -85,7 +85,7 @@ export default function AccountCard({
 
         <button
           onClick={() => setMenuOpen(true)}
-          className="rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-800 hover:text-white"
+          className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-800 hover:text-white"
         >
           ⋮
         </button>
@@ -105,7 +105,7 @@ export default function AccountCard({
           }}
           onDelete={() => {
             setMenuOpen(false);
-            onDelete(id);
+            onDelete();
           }}
         />
       )}
