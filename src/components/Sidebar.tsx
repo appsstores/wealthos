@@ -6,6 +6,14 @@ import { usePathname } from "next/navigation";
 export default function Sidebar() {
   const pathname = usePathname();
 
+  function navClass(path: string) {
+    return `block rounded-lg px-3 py-2 transition ${
+      pathname === path
+        ? "bg-blue-600 text-white"
+        : "text-neutral-300 hover:bg-neutral-800 hover:text-white"
+    }`;
+  }
+
   return (
     <aside className="w-64 h-screen bg-neutral-900 border-r border-neutral-800 p-6">
 
@@ -19,37 +27,26 @@ export default function Sidebar() {
 
       <nav className="mt-10 space-y-2">
 
-        <Link
-          href="/"
-          className={`block rounded-lg px-3 py-2 transition ${
-            pathname === "/"
-              ? "bg-blue-600 text-white"
-              : "text-neutral-300 hover:bg-neutral-800 hover:text-white"
-          }`}
-        >
+        <Link href="/" className={navClass("/")}>
           🏠 Overview
         </Link>
 
-        <Link
-          href="/money"
-          className={`block rounded-lg px-3 py-2 transition ${
-            pathname === "/money"
-              ? "bg-blue-600 text-white"
-              : "text-neutral-300 hover:bg-neutral-800 hover:text-white"
-          }`}
-        >
+        <Link href="/money" className={navClass("/money")}>
           💰 Money
         </Link>
 
         <Link
           href="/transactions"
-          className={`block rounded-lg px-3 py-2 transition ${
-            pathname === "/transactions"
-              ? "bg-blue-600 text-white"
-              : "text-neutral-300 hover:bg-neutral-800 hover:text-white"
-          }`}
+          className={navClass("/transactions")}
         >
           💳 Transactions
+        </Link>
+
+        <Link
+          href="/documents"
+          className={navClass("/documents")}
+        >
+          📄 Documents
         </Link>
 
         <Link
