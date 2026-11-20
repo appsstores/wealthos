@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Harindren WealthOS
+
+Personal AI Financial Operating System — track all your money in one place,
+understand your spending, monitor investments and loans, and get AI
+financial insights. Built with [Next.js](https://nextjs.org) 16, React 19
+and Tailwind CSS 4. Black theme, RM currency.
+
+## What it has
+
+- **Mission Control dashboard** — net worth, monthly income/expenses/
+  cashflow/savings rate, 6-month cashflow chart, top spending, upcoming
+  bills, recent transactions
+- **Money** — bank accounts and e-wallets (Maybank, CIMB, Touch 'n Go and
+  more), add/edit/delete, search/filter/sort
+- **Transactions** — income, expense and transfers, with automatic balance
+  updates; search/filter/sort
+- **Bills** — recurring bills with due-day countdowns; mark-paid posts the
+  expense to the linked account
+- **Portfolio** — investments with gain/loss, loans with record-payment
+- **Plan** — monthly budgets with live progress, savings goals
+- **Atlas AI** — spending insights, budget suggestions and a
+  "Can I afford this?" check, computed locally from your data (no API key)
+- **Documents** — upload statements, salary slips and financial documents
+
+Your data is stored in the browser's localStorage, so it survives refreshes
+and works offline. There is no account, server or cloud sync — data stays
+on the device you use it on.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) with your browser to see
+the result. It works on desktop, Android and iPhone — on phones it uses
+bottom navigation and can be added to the home screen.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build for production
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run build
+npm run start
+```
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The easiest way to put it online is the [Vercel Platform](https://vercel.com/new)
+from the creators of Next.js — import this repo, no extra config needed.
+Check out the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying)
+for more details.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Learn More
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.

@@ -16,9 +16,9 @@ export default function DeleteAccountModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4">
 
-      <div className="w-[480px] rounded-2xl border border-neutral-700 bg-neutral-900 p-8">
+      <div className="w-full max-w-[480px] rounded-t-3xl border border-neutral-700 bg-neutral-900 p-6 sm:rounded-2xl sm:p-8">
 
         <h2 className="text-3xl font-bold text-red-400">
           Delete Account

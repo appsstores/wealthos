@@ -1,68 +1,51 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  loadAccounts,
-  loadTransactions,
-  saveTransactions,
-} from "../lib/storage";
-import {
-  Transaction,
-  TransactionType,
-} from "../types/transaction";
-import {
-  incomeCategories,
-  expenseCategories,
-} from "../data/categories";
+import { Account } from "../types/account";
+import { Transaction, TransactionType } from "../types/transaction";
+import { incomeCategories, expenseCategories } from "../data/categories";
+import Modal from "./Modal";
 
 interface AddTransactionModalProps {
   open: boolean;
   transaction: Transaction | null;
+  accounts: Account[];
+  /** Called with the new/updated transaction; the parent adjusts balances. */
+  onSave: (next: Transaction, previous: Transaction | null) => void;
   onClose: () => void;
 }
 
 export default function AddTransactionModal({
   open,
   transaction,
+  accounts,
+  onSave,
   onClose,
 }: AddTransactionModalProps) {
-  const [accounts, setAccounts] = useState(loadAccounts());
-
-  const [type, setType] =
-    useState<TransactionType>("Expense");
-
+  const [type, setType] = useState<TransactionType>("Expense");
   const [accountId, setAccountId] = useState("");
-
+  const [toAccountId, setToAccountId] = useState("");
   const [category, setCategory] = useState("");
-
   const [amount, setAmount] = useState("");
-
   const [date, setDate] = useState("");
-
   const [note, setNote] = useState("");
 
-  useEffect(() => {
-    setAccounts(loadAccounts());
-  }, [open]);
-
   const categories = useMemo(() => {
-    if (type === "Income") {
-      return incomeCategories;
-    }
-
-    if (type === "Expense") {
-      return expenseCategories;
-    }
-
+    if (type === "Income") return incomeCategories;
+    if (type === "Expense") return expenseCategories;
     return [];
   }, [type]);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- form state is
+     initialised from the transaction being edited (or defaults) when
+     the modal opens, which is the intended use of these effects. */
   useEffect(() => {
     if (!open) return;
 
     if (transaction) {
       setType(transaction.type);
       setAccountId(transaction.accountId);
+      setToAccountId(transaction.toAccountId ?? "");
       setCategory(transaction.category);
       setAmount(transaction.amount.toString());
       setDate(transaction.date);
@@ -70,258 +53,176 @@ export default function AddTransactionModal({
       return;
     }
 
-    const loadedAccounts = loadAccounts();
-
     setType("Expense");
-
-    setAccountId(
-      loadedAccounts.length > 0
-        ? loadedAccounts[0].id
-        : ""
-    );
-
+    setAccountId(accounts.length > 0 ? accounts[0].id : "");
+    setToAccountId(accounts.length > 1 ? accounts[1].id : "");
     setCategory(expenseCategories[0]);
-
     setAmount("");
-
-    setDate(
-      new Date().toISOString().split("T")[0]
-    );
-
+    setDate(new Date().toISOString().split("T")[0]);
     setNote("");
-  }, [open, transaction]);
+  }, [open, transaction, accounts]);
 
   useEffect(() => {
-    if (!open) return;
-
-    if (transaction) return;
-
-    if (type === "Expense") {
-      setCategory(expenseCategories[0]);
-    } else if (type === "Income") {
-      setCategory(incomeCategories[0]);
-    } else {
-      setCategory("");
-    }
-  }, [type]);
-
-  if (!open) return null;
+    if (!open || transaction) return;
+    if (type === "Expense") setCategory(expenseCategories[0]);
+    else if (type === "Income") setCategory(incomeCategories[0]);
+    else setCategory("Transfer");
+  }, [type, open, transaction]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   function handleSave() {
-    if (!category && type !== "Transfer") {
-      return;
-    }
-
+    if (!accountId) return;
+    if (!category.trim()) return;
     const value = Number(amount);
+    if (isNaN(value) || value <= 0) return;
+    if (type === "Transfer" && (!toAccountId || toAccountId === accountId)) return;
 
-    if (isNaN(value) || value <= 0) {
-      return;
-    }
+    const next: Transaction = {
+      id: transaction?.id ?? crypto.randomUUID(),
+      type,
+      accountId,
+      toAccountId: type === "Transfer" ? toAccountId : undefined,
+      category: category.trim(),
+      amount: value,
+      note: note.trim(),
+      date,
+    };
 
-    const transactions = loadTransactions();
-
-    if (transaction) {
-      const updated = transactions.map((t) =>
-        t.id === transaction.id
-          ? {
-              ...t,
-              type,
-              accountId,
-              category,
-              amount: value,
-              note: note.trim(),
-              date,
-            }
-          : t
-      );
-
-      saveTransactions(updated);
-    } else {
-      const newTransaction: Transaction = {
-        id: crypto.randomUUID(),
-        type,
-        accountId,
-        category,
-        amount: value,
-        note: note.trim(),
-        date,
-      };
-
-      saveTransactions([
-        newTransaction,
-        ...transactions,
-      ]);
-    }
-
+    onSave(next, transaction);
     onClose();
   }
 
+  const inputClass = "w-full rounded-xl bg-neutral-800 p-4";
+  const labelClass = "mb-2 block text-sm font-medium text-neutral-300";
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-      <div className="w-[600px] rounded-2xl border border-neutral-700 bg-neutral-900 p-8">
+    <Modal
+      open={open}
+      title={transaction ? "Edit Transaction" : "Add Transaction"}
+      subtitle="Record an income, expense or transfer. Account balances update automatically."
+      onClose={onClose}
+    >
+      <div className="space-y-5">
+        <div>
+          <label className={labelClass}>Type</label>
+          <select
+            value={type}
+            onChange={(e) => setType(e.target.value as TransactionType)}
+            className={inputClass}
+          >
+            <option value="Income">Income</option>
+            <option value="Expense">Expense</option>
+            <option value="Transfer">Transfer</option>
+          </select>
+        </div>
 
-        <h2 className="text-4xl font-bold">
-          {transaction
-            ? "Edit Transaction"
-            : "Add Transaction"}
-        </h2>
+        <div>
+          <label className={labelClass}>
+            {type === "Transfer" ? "From Account" : "Account"}
+          </label>
+          <select
+            value={accountId}
+            onChange={(e) => setAccountId(e.target.value)}
+            className={inputClass}
+          >
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.bank} • {account.accountType}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <p className="mt-2 text-neutral-400">
-          Record an income, expense or transfer.
-        </p>
-
-        <div className="mt-8 space-y-5">
+        {type === "Transfer" ? (
           <div>
-            <label className="mb-2 block">
-              Type
-            </label>
-
+            <label className={labelClass}>To Account</label>
             <select
-              value={type}
-              onChange={(e) =>
-                setType(
-                  e.target.value as TransactionType
-                )
-              }
-              className="w-full rounded-xl bg-neutral-800 p-4"
-            >
-              <option value="Income">
-                Income
-              </option>
-
-              <option value="Expense">
-                Expense
-              </option>
-
-              <option value="Transfer">
-                Transfer
-              </option>
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-2 block">
-              Account
-            </label>
-
-            <select
-              value={accountId}
-              onChange={(e) =>
-                setAccountId(e.target.value)
-              }
-              className="w-full rounded-xl bg-neutral-800 p-4"
+              value={toAccountId}
+              onChange={(e) => setToAccountId(e.target.value)}
+              className={inputClass}
             >
               {accounts.map((account) => (
-                <option
-                  key={account.id}
-                  value={account.id}
-                >
+                <option key={account.id} value={account.id}>
                   {account.bank} • {account.accountType}
                 </option>
               ))}
             </select>
           </div>
+        ) : null}
 
-          <div>
-            <label className="mb-2 block">
-              Category
-            </label>
-
-            {type === "Transfer" ? (
-              <input
-                value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value)
-                }
-                className="w-full rounded-xl bg-neutral-800 p-4"
-                placeholder="Transfer"
-              />
-            ) : (
-              <select
-                value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value)
-                }
-                className="w-full rounded-xl bg-neutral-800 p-4"
-              >
-                {categories.map((item) => (
-                  <option
-                    key={item}
-                    value={item}
-                  >
-                    {item}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          <div>
-            <label className="mb-2 block">
-              Amount
-            </label>
-
+        <div>
+          <label className={labelClass}>Category</label>
+          {type === "Transfer" ? (
             <input
-              type="number"
-              value={amount}
-              onChange={(e) =>
-                setAmount(e.target.value)
-              }
-              className="w-full rounded-xl bg-neutral-800 p-4"
-              placeholder="0.00"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className={inputClass}
+              placeholder="Transfer"
             />
-          </div>
-
-          <div>
-            <label className="mb-2 block">
-              Date
-            </label>
-
-            <input
-              type="date"
-              value={date}
-              onChange={(e) =>
-                setDate(e.target.value)
-              }
-              className="w-full rounded-xl bg-neutral-800 p-4"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block">
-              Note
-            </label>
-
-            <textarea
-              rows={3}
-              value={note}
-              onChange={(e) =>
-                setNote(e.target.value)
-              }
-              className="w-full rounded-xl bg-neutral-800 p-4"
-              placeholder="Optional notes..."
-            />
-          </div>
+          ) : (
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className={inputClass}
+            >
+              {categories.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
-        <div className="mt-8 flex justify-end gap-4">
-          <button
-            onClick={onClose}
-            className="rounded-xl bg-neutral-700 px-6 py-3 hover:bg-neutral-600"
-          >
-            Cancel
-          </button>
+        <div>
+          <label className={labelClass}>Amount (RM)</label>
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className={inputClass}
+            placeholder="0.00"
+          />
+        </div>
 
-          <button
-            onClick={handleSave}
-            className="rounded-xl bg-green-600 px-6 py-3 font-semibold hover:bg-green-500"
-          >
-            {transaction
-              ? "Update Transaction"
-              : "Save Transaction"}
-          </button>
+        <div>
+          <label className={labelClass}>Date</label>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label className={labelClass}>Note</label>
+          <textarea
+            rows={3}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={inputClass}
+            placeholder="Optional notes..."
+          />
         </div>
       </div>
-    </div>
+
+      <div className="mt-8 flex justify-end gap-4">
+        <button
+          onClick={onClose}
+          className="min-h-[48px] rounded-xl bg-neutral-700 px-6 py-3 hover:bg-neutral-600"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleSave}
+          className="min-h-[48px] rounded-xl bg-green-600 px-6 py-3 font-semibold hover:bg-green-500"
+        >
+          {transaction ? "Update Transaction" : "Save Transaction"}
+        </button>
+      </div>
+    </Modal>
   );
 }

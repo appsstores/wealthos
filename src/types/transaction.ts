@@ -10,6 +10,9 @@ export interface Transaction {
 
   accountId: string;
 
+  /** Destination account for transfers. */
+  toAccountId?: string;
+
   category: string;
 
   amount: number;

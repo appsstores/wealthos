@@ -2,90 +2,80 @@
 
 import { useRouter } from "next/navigation";
 
+const ACTIONS = [
+  {
+    href: "/transactions",
+    icon: "💸",
+    title: "Transactions",
+    desc: "Add & manage",
+    bg: "bg-green-600 hover:bg-green-500",
+    text: "text-green-100",
+  },
+  {
+    href: "/money",
+    icon: "🏦",
+    title: "Accounts",
+    desc: "View balances",
+    bg: "bg-blue-600 hover:bg-blue-500",
+    text: "text-blue-100",
+  },
+  {
+    href: "/bills",
+    icon: "🧾",
+    title: "Bills",
+    desc: "Due & mark paid",
+    bg: "bg-amber-600 hover:bg-amber-500",
+    text: "text-amber-100",
+  },
+  {
+    href: "/portfolio",
+    icon: "📈",
+    title: "Portfolio",
+    desc: "Investments & loans",
+    bg: "bg-purple-600 hover:bg-purple-500",
+    text: "text-purple-100",
+  },
+  {
+    href: "/plan",
+    icon: "🎯",
+    title: "Plan",
+    desc: "Budgets & goals",
+    bg: "bg-pink-600 hover:bg-pink-500",
+    text: "text-pink-100",
+  },
+  {
+    href: "/atlas",
+    icon: "🤖",
+    title: "Atlas AI",
+    desc: "Insights & advice",
+    bg: "bg-orange-600 hover:bg-orange-500",
+    text: "text-orange-100",
+  },
+];
+
 export default function QuickActions() {
   const router = useRouter();
 
   return (
-    <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6 transition hover:border-green-500">
-
-      <h2 className="text-2xl font-bold">
-        ⚡ Quick Actions
-      </h2>
-
-      <p className="mt-2 text-neutral-400">
+    <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5 transition hover:border-green-500 sm:p-6">
+      <h2 className="text-xl font-bold sm:text-2xl">⚡ Quick Actions</h2>
+      <p className="mt-2 text-sm text-neutral-400 sm:text-base">
         Jump into the most common tasks.
       </p>
 
-      <div className="mt-8 grid grid-cols-2 gap-4">
-
-        <button
-          onClick={() => router.push("/transactions")}
-          className="rounded-xl bg-green-600 p-5 text-left transition hover:bg-green-500"
-        >
-          <div className="text-3xl">
-            💸
-          </div>
-
-          <h3 className="mt-4 font-bold">
-            Transactions
-          </h3>
-
-          <p className="text-sm text-green-100">
-            Add & manage
-          </p>
-        </button>
-
-        <button
-          onClick={() => router.push("/money")}
-          className="rounded-xl bg-blue-600 p-5 text-left transition hover:bg-blue-500"
-        >
-          <div className="text-3xl">
-            🏦
-          </div>
-
-          <h3 className="mt-4 font-bold">
-            Accounts
-          </h3>
-
-          <p className="text-sm text-blue-100">
-            View balances
-          </p>
-        </button>
-
-        <button
-          className="rounded-xl bg-purple-600 p-5 text-left transition hover:bg-purple-500"
-        >
-          <div className="text-3xl">
-            📄
-          </div>
-
-          <h3 className="mt-4 font-bold">
-            Upload Statement
-          </h3>
-
-          <p className="text-sm text-purple-100">
-            Coming Soon
-          </p>
-        </button>
-
-        <button
-          className="rounded-xl bg-orange-600 p-5 text-left transition hover:bg-orange-500"
-        >
-          <div className="text-3xl">
-            🤖
-          </div>
-
-          <h3 className="mt-4 font-bold">
-            Atlas AI
-          </h3>
-
-          <p className="text-sm text-orange-100">
-            Coming Soon
-          </p>
-        </button>
-
+      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
+        {ACTIONS.map((action) => (
+          <button
+            key={action.href}
+            onClick={() => router.push(action.href)}
+            className={`min-h-[96px] rounded-xl p-4 text-left transition sm:p-5 ${action.bg}`}
+          >
+            <div className="text-2xl sm:text-3xl">{action.icon}</div>
+            <h3 className="mt-3 font-bold">{action.title}</h3>
+            <p className={`text-sm ${action.text}`}>{action.desc}</p>
+          </button>
+        ))}
       </div>
-
     </div>
   );
 }

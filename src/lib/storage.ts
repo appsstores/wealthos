@@ -1,78 +1,149 @@
 import { Account } from "../types/account";
 import { Transaction } from "../types/transaction";
+import { Bill } from "../types/bill";
+import { Investment } from "../types/investment";
+import { Loan } from "../types/loan";
+import { Budget } from "../types/budget";
+import { Goal } from "../types/goal";
 import { defaultAccounts } from "../data/accounts";
 import { defaultTransactions } from "../data/transactions";
+import { defaultBills } from "../data/bills";
+import { defaultInvestments } from "../data/investments";
+import { defaultLoans } from "../data/loans";
+import { defaultBudgets } from "../data/budgets";
+import { defaultGoals } from "../data/goals";
 
 const ACCOUNTS_KEY = "wealthos_accounts";
 const TRANSACTIONS_KEY = "wealthos_transactions";
+const BILLS_KEY = "wealthos_bills";
+const INVESTMENTS_KEY = "wealthos_investments";
+const LOANS_KEY = "wealthos_loans";
+const BUDGETS_KEY = "wealthos_budgets";
+const GOALS_KEY = "wealthos_goals";
 
-export function loadAccounts(): Account[] {
+function loadCollection<T>(key: string, fallback: T[]): T[] {
   if (typeof window === "undefined") {
-    return defaultAccounts;
+    return fallback;
   }
 
-  const saved = localStorage.getItem(ACCOUNTS_KEY);
+  const saved = localStorage.getItem(key);
 
   if (!saved) {
-    return defaultAccounts;
+    return fallback;
   }
 
   try {
     const parsed = JSON.parse(saved);
 
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+    // An empty saved array is a real choice (e.g. all accounts
+    // deleted) — return it instead of resurrecting the defaults.
+    if (Array.isArray(parsed)) {
+      return parsed as T[];
     }
 
-    return defaultAccounts;
+    return fallback;
   } catch {
-    return defaultAccounts;
+    return fallback;
   }
+}
+
+function saveCollection<T>(key: string, items: T[]) {
+  if (typeof window === "undefined") return;
+
+  localStorage.setItem(key, JSON.stringify(items));
+}
+
+export function loadAccounts(): Account[] {
+  return loadCollection(ACCOUNTS_KEY, defaultAccounts);
 }
 
 export function saveAccounts(accounts: Account[]) {
-  if (typeof window === "undefined") return;
-
-  console.log("Saving accounts:", accounts);
-  console.trace("saveAccounts called from:");
-
-  localStorage.setItem(
-    ACCOUNTS_KEY,
-    JSON.stringify(accounts)
-  );
+  saveCollection(ACCOUNTS_KEY, accounts);
 }
 
 export function loadTransactions(): Transaction[] {
-  if (typeof window === "undefined") {
-    return defaultTransactions;
-  }
-
-  const saved = localStorage.getItem(TRANSACTIONS_KEY);
-
-  if (!saved) {
-    return defaultTransactions;
-  }
-
-  try {
-    const parsed = JSON.parse(saved);
-
-    if (Array.isArray(parsed)) {
-      return parsed;
-    }
-
-    return defaultTransactions;
-  } catch {
-    return defaultTransactions;
-  }
+  return loadCollection(TRANSACTIONS_KEY, defaultTransactions);
 }
 
-export function saveTransactions(
-  transactions: Transaction[]
-) {
-  if (typeof window === "undefined") return;
+export function saveTransactions(transactions: Transaction[]) {
+  saveCollection(TRANSACTIONS_KEY, transactions);
+}
 
-  localStorage.setItem(
-    TRANSACTIONS_KEY,
-    JSON.stringify(transactions)
-  );
+export function loadBills(): Bill[] {
+  return loadCollection(BILLS_KEY, defaultBills);
+}
+
+export function saveBills(bills: Bill[]) {
+  saveCollection(BILLS_KEY, bills);
+}
+
+export function loadInvestments(): Investment[] {
+  return loadCollection(INVESTMENTS_KEY, defaultInvestments);
+}
+
+export function saveInvestments(investments: Investment[]) {
+  saveCollection(INVESTMENTS_KEY, investments);
+}
+
+export function loadLoans(): Loan[] {
+  return loadCollection(LOANS_KEY, defaultLoans);
+}
+
+export function saveLoans(loans: Loan[]) {
+  saveCollection(LOANS_KEY, loans);
+}
+
+export function loadBudgets(): Budget[] {
+  return loadCollection(BUDGETS_KEY, defaultBudgets);
+}
+
+export function saveBudgets(budgets: Budget[]) {
+  saveCollection(BUDGETS_KEY, budgets);
+}
+
+export function loadGoals(): Goal[] {
+  return loadCollection(GOALS_KEY, defaultGoals);
+}
+
+export function saveGoals(goals: Goal[]) {
+  saveCollection(GOALS_KEY, goals);
+}
+
+/**
+ * Apply one transaction to account balances.
+ * `direction` 1 applies it, -1 reverses it (for edits/deletes).
+ * Transfer moves money from `accountId` to `toAccountId` when set;
+ * without a destination it only leaves the source account.
+ */
+export function applyTransactionEffect(
+  accounts: Account[],
+  transaction: Transaction,
+  direction: 1 | -1 = 1
+): Account[] {
+  const delta = direction * transaction.amount;
+
+  return accounts.map((account) => {
+    if (transaction.type === "Income" && account.id === transaction.accountId) {
+      return { ...account, balance: account.balance + delta };
+    }
+
+    if (transaction.type === "Expense" && account.id === transaction.accountId) {
+      return { ...account, balance: account.balance - delta };
+    }
+
+    if (transaction.type === "Transfer") {
+      if (account.id === transaction.accountId) {
+        return { ...account, balance: account.balance - delta };
+      }
+
+      if (
+        transaction.toAccountId &&
+        account.id === transaction.toAccountId
+      ) {
+        return { ...account, balance: account.balance + delta };
+      }
+    }
+
+    return account;
+  });
 }

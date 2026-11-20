@@ -8,12 +8,11 @@ export default function MoneySummaryCard({
   value,
 }: MoneySummaryCardProps) {
   return (
-    <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6 transition hover:border-green-500 hover:shadow-lg hover:shadow-green-500/10">
-      <p className="text-sm uppercase tracking-wide text-neutral-400">
+    <div className="min-w-0 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 transition hover:border-green-500 hover:shadow-lg hover:shadow-green-500/10 sm:p-6">
+      <p className="truncate text-sm uppercase tracking-wide text-neutral-400">
         {title}
       </p>
-
-      <h2 className="mt-4 text-4xl font-bold text-green-400">
+      <h2 className="mt-3 break-words text-2xl font-bold text-green-400 sm:text-3xl">
         {value}
       </h2>
     </div>

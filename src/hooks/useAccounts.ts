@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Account } from "../types/account";
 import {
   loadAccounts,
@@ -9,12 +9,20 @@ import {
 
 export function useAccounts() {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const loaded = useRef(false);
 
   useEffect(() => {
+    // Hydrating from localStorage after mount is the intended use of
+    // this effect: the server render has no access to stored data.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAccounts(loadAccounts());
+    loaded.current = true;
   }, []);
 
   useEffect(() => {
+    // Don't save the empty initial state before loading — that would
+    // wipe the user's saved accounts on mount.
+    if (!loaded.current) return;
     saveAccounts(accounts);
   }, [accounts]);
 

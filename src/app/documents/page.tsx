@@ -1,29 +1,22 @@
 "use client";
 
-import Sidebar from "../../components/Sidebar";
+import AppShell from "../../components/AppShell";
 import UploadZone from "../../components/documents/UploadZone";
 
 export default function DocumentsPage() {
   return (
-    <main className="flex min-h-screen bg-black text-white">
-      <Sidebar />
-
-      <div className="flex-1 p-10">
-
-        <h1 className="text-5xl font-bold">
-          📄 Documents
-        </h1>
+    <AppShell>
+      <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-10">
+        <h1 className="text-3xl font-bold sm:text-5xl">📄 Documents</h1>
 
         <p className="mt-3 text-neutral-400">
           Upload statements, salary slips and financial documents.
         </p>
 
-        <div className="mt-10">
+        <div className="mt-6 lg:mt-10">
           <UploadZone />
         </div>
-
       </div>
-
-    </main>
+    </AppShell>
   );
 }

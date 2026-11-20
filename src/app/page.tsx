@@ -1,21 +1,22 @@
 "use client";
 
-import Sidebar from "../components/Sidebar";
+import AppShell from "../components/AppShell";
 import SummaryCards from "../components/dashboard/SummaryCards";
 import RecentTransactions from "../components/dashboard/RecentTransactions";
 import AccountsOverview from "../components/dashboard/AccountsOverview";
 import TopSpending from "../components/dashboard/TopSpending";
 import MonthlySpendingChart from "../components/dashboard/MonthlySpendingChart";
+import UpcomingBills from "../components/dashboard/UpcomingBills";
 import QuickActions from "../components/dashboard/QuickActions";
+import { useFinance } from "../hooks/useFinance";
 
 export default function Home() {
+  const finance = useFinance();
+
   return (
-    <main className="flex min-h-screen bg-black text-white">
-      <Sidebar />
-
-      <div className="flex-1 p-10">
-
-        <h1 className="text-5xl font-bold">
+    <AppShell>
+      <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-10">
+        <h1 className="text-3xl font-bold sm:text-5xl">
           Good Evening, Hari 👋
         </h1>
 
@@ -23,28 +24,23 @@ export default function Home() {
           Welcome to your Personal AI Financial Operating System.
         </p>
 
-        <SummaryCards />
+        <SummaryCards finance={finance} />
 
-        <div className="mt-10 grid grid-cols-2 gap-6">
-
-          <RecentTransactions />
-
-          <AccountsOverview />
-
-          <TopSpending />
-
-          <MonthlySpendingChart />
-
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:mt-10 lg:grid-cols-2">
+          <RecentTransactions finance={finance} />
+          <AccountsOverview finance={finance} />
+          <TopSpending finance={finance} />
+          <MonthlySpendingChart finance={finance} />
         </div>
 
-        <div className="mt-10">
+        <div className="mt-6 lg:mt-10">
+          <UpcomingBills finance={finance} />
+        </div>
 
+        <div className="mt-6 lg:mt-10">
           <QuickActions />
-
         </div>
-
       </div>
-
-    </main>
+    </AppShell>
   );
 }

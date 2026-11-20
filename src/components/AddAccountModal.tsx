@@ -87,11 +87,11 @@ export default function AddAccountModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4">
 
-      <div className="w-[540px] rounded-2xl border border-neutral-700 bg-neutral-900 p-8">
+      <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-neutral-700 bg-neutral-900 p-5 sm:w-[540px] sm:rounded-2xl sm:p-8">
 
-        <h2 className="text-4xl font-bold">
+        <h2 className="text-3xl font-bold sm:text-4xl">
           {editingAccount ? "Edit Account" : "Add Account"}
         </h2>
 

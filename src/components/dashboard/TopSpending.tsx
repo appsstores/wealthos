@@ -1,123 +1,73 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { loadTransactions } from "../../lib/storage";
-import { Transaction } from "../../types/transaction";
+import { useMemo } from "react";
+import { formatRM, spendingByCategory } from "../../lib/finance";
+import type { useFinance } from "../../hooks/useFinance";
 
-export default function TopSpending() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-
-  useEffect(() => {
-    setTransactions(loadTransactions());
-  }, []);
-
-  const spending = useMemo(() => {
-    const totals: Record<string, number> = {};
-
-    transactions
-      .filter((t) => t.type === "Expense")
-      .forEach((t) => {
-        totals[t.category] =
-          (totals[t.category] ?? 0) + t.amount;
-      });
-
-    return Object.entries(totals)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5);
-  }, [transactions]);
-
-  const highest =
-    spending.length > 0 ? spending[0][1] : 1;
-
-  function getEmoji(category: string) {
-    switch (category.toLowerCase()) {
-      case "food":
-        return "🍔";
-
-      case "shopping":
-        return "🛍️";
-
-      case "entertainment":
-        return "🎬";
-
-      case "transport":
-        return "🚗";
-
-      case "salary":
-        return "💼";
-
-      case "health":
-        return "🏥";
-
-      default:
-        return "💸";
-    }
+function getEmoji(category: string) {
+  switch (category.toLowerCase()) {
+    case "food":
+      return "🍔";
+    case "shopping":
+      return "🛍️";
+    case "entertainment":
+      return "🎬";
+    case "transport":
+      return "🚗";
+    case "salary":
+      return "💼";
+    case "health":
+    case "healthcare":
+      return "🏥";
+    default:
+      return "💸";
   }
+}
+
+export default function TopSpending({
+  finance,
+}: {
+  finance: ReturnType<typeof useFinance>;
+}) {
+  const spending = useMemo(
+    () => spendingByCategory(finance.transactions).slice(0, 5),
+    [finance.transactions]
+  );
+
+  const highest = spending.length > 0 ? spending[0].amount : 1;
 
   return (
-    <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6 transition hover:border-green-500">
-
-      <h2 className="text-2xl font-bold">
-        Top Spending
-      </h2>
-
-      <p className="mt-2 text-neutral-400">
-        Highest expense categories.
+    <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5 transition hover:border-green-500 sm:p-6">
+      <h2 className="text-xl font-bold sm:text-2xl">Top Spending</h2>
+      <p className="mt-2 text-sm text-neutral-400 sm:text-base">
+        Highest expense categories this month.
       </p>
 
-      <div className="mt-8 space-y-6">
-
+      <div className="mt-6 space-y-6">
         {spending.length === 0 && (
-          <p className="text-neutral-500">
-            No spending data.
-          </p>
+          <p className="text-neutral-500">No spending data.</p>
         )}
 
-        {spending.map(([category, amount]) => (
+        {spending.map(({ category, amount }) => (
           <div key={category}>
-
-            <div className="mb-2 flex items-center justify-between">
-
-              <div className="flex items-center gap-3">
-
-                <span className="text-2xl">
-                  {getEmoji(category)}
-                </span>
-
-                <span className="font-medium">
-                  {category}
-                </span>
-
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="text-2xl">{getEmoji(category)}</span>
+                <span className="truncate font-medium">{category}</span>
               </div>
-
-              <span className="font-bold text-red-400">
-                RM{" "}
-                {amount.toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
+              <span className="shrink-0 font-bold text-red-400">
+                {formatRM(amount)}
               </span>
-
             </div>
-
             <div className="h-3 overflow-hidden rounded-full bg-neutral-800">
-
               <div
                 className="h-full rounded-full bg-red-500 transition-all duration-700"
-                style={{
-                  width: `${
-                    (amount / highest) * 100
-                  }%`,
-                }}
+                style={{ width: `${(amount / highest) * 100}%` }}
               />
-
             </div>
-
           </div>
         ))}
-
       </div>
-
     </div>
   );
 }

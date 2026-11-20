@@ -71,7 +71,7 @@ export default function AccountCard({
               {getIcon(bank)}
             </span>
 
-            <h2 className="text-2xl font-bold">
+            <h2 className="min-w-0 break-words text-2xl font-bold">
               {bank}
             </h2>
 
@@ -92,7 +92,7 @@ export default function AccountCard({
 
       </div>
 
-      <p className="mt-10 text-5xl font-bold text-green-400">
+      <p className="mt-10 break-words text-3xl font-bold text-green-400 sm:text-5xl">
         {balance}
       </p>
 

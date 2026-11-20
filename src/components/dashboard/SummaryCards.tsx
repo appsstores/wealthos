@@ -1,81 +1,54 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import DashboardCard from "../DashboardCard";
-import {
-  loadAccounts,
-  loadTransactions,
-} from "../../lib/storage";
-import { Account } from "../../types/account";
-import { Transaction } from "../../types/transaction";
+import { formatRM, monthlyTotals, netWorth } from "../../lib/finance";
+import type { useFinance } from "../../hooks/useFinance";
 
-export default function SummaryCards() {
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-
-  useEffect(() => {
-    setAccounts(loadAccounts());
-    setTransactions(loadTransactions());
-  }, []);
-
+export default function SummaryCards({
+  finance,
+}: {
+  finance: ReturnType<typeof useFinance>;
+}) {
   const summary = useMemo(() => {
-    const netWorth = accounts.reduce(
-      (sum, account) => sum + account.balance,
-      0
-    );
-
-    const income = transactions
-      .filter((t) => t.type === "Income")
-      .reduce((sum, t) => sum + t.amount, 0);
-
-    const expenses = transactions
-      .filter((t) => t.type === "Expense")
-      .reduce((sum, t) => sum + t.amount, 0);
-
+    const month = monthlyTotals(finance.transactions);
     return {
-      netWorth,
-      income,
-      expenses,
-      cashflow: income - expenses,
+      netWorth: netWorth(
+        finance.accounts,
+        finance.investments,
+        finance.loans
+      ),
+      income: month.income,
+      expenses: month.expenses,
+      cashflow: month.cashflow,
+      savingsRate: month.savingsRate,
     };
-  }, [accounts, transactions]);
+  }, [finance]);
 
   return (
-    <div className="mt-10 grid grid-cols-2 gap-6">
+    <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:mt-10 lg:gap-6">
       <DashboardCard
         title="Net Worth"
-        value={`RM ${summary.netWorth.toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}`}
-        subtitle="Across All Accounts"
+        value={formatRM(summary.netWorth)}
+        subtitle="Cash + investments − loans"
       />
 
       <DashboardCard
-        title="Income"
-        value={`RM ${summary.income.toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}`}
-        subtitle="Recorded Income"
+        title="Income (this month)"
+        value={formatRM(summary.income)}
+        subtitle="Recorded income"
       />
 
       <DashboardCard
-        title="Expenses"
-        value={`RM ${summary.expenses.toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}`}
-        subtitle="Recorded Expenses"
+        title="Expenses (this month)"
+        value={formatRM(summary.expenses)}
+        subtitle="Recorded expenses"
       />
 
       <DashboardCard
-        title="Cash Flow"
-        value={`RM ${summary.cashflow.toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}`}
-        subtitle="Income - Expenses"
+        title="Cash Flow (this month)"
+        value={formatRM(summary.cashflow)}
+        subtitle={`Savings rate ${summary.savingsRate.toFixed(0)}%`}
       />
     </div>
   );

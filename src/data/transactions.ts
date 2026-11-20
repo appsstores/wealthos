@@ -1,8 +1,10 @@
 import { Transaction } from "../types/transaction";
 
+// Fixed ids (not crypto.randomUUID()) so the seed data is stable
+// across server renders and reloads.
 export const defaultTransactions: Transaction[] = [
   {
-    id: crypto.randomUUID(),
+    id: "tx-salary-1",
     type: "Income",
     accountId: "maybank-savings",
     category: "Salary",
@@ -11,7 +13,7 @@ export const defaultTransactions: Transaction[] = [
     date: "2026-07-01",
   },
   {
-    id: crypto.randomUUID(),
+    id: "tx-food-1",
     type: "Expense",
     accountId: "maybank-savings",
     category: "Food",
@@ -20,7 +22,7 @@ export const defaultTransactions: Transaction[] = [
     date: "2026-07-03",
   },
   {
-    id: crypto.randomUUID(),
+    id: "tx-shopping-1",
     type: "Expense",
     accountId: "tng-ewallet",
     category: "Shopping",
@@ -29,7 +31,7 @@ export const defaultTransactions: Transaction[] = [
     date: "2026-07-05",
   },
   {
-    id: crypto.randomUUID(),
+    id: "tx-entertainment-1",
     type: "Expense",
     accountId: "cimb-current",
     category: "Entertainment",
