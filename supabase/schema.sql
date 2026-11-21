@@ -43,3 +43,10 @@ drop policy if exists "Users can delete their own data" on public.user_data;
 create policy "Users can delete their own data"
   on public.user_data for delete
   using (auth.uid() = user_id);
+
+-- Privileges: RLS policies alone are NOT enough. The signed-in
+-- (`authenticated`) role also needs table privileges, or every read/write
+-- fails with 42501 "permission denied for table user_data" even though the
+-- policies are correct. (This was the live bug: the table had all four
+-- policies, but no grants, so no data could ever be saved to the cloud.)
+grant select, insert, update, delete on public.user_data to authenticated;
