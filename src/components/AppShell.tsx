@@ -18,6 +18,7 @@ const MORE_LINKS = [
   { href: "/plan", label: "Plan", icon: "🎯", desc: "Budgets & savings goals" },
   { href: "/atlas", label: "Atlas AI", icon: "🤖", desc: "Spending insights" },
   { href: "/documents", label: "Documents", icon: "📄", desc: "Statements & slips" },
+  { href: "/profile", label: "Profile", icon: "👤", desc: "Name, photo & password" },
 ];
 
 function BottomNav() {
