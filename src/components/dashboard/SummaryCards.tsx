@@ -31,24 +31,28 @@ export default function SummaryCards({
         title="Net Worth"
         value={formatRM(summary.netWorth)}
         subtitle="Cash + investments − loans"
+        accent="cyan"
       />
 
       <DashboardCard
         title="Income (this month)"
         value={formatRM(summary.income)}
         subtitle="Recorded income"
+        accent="green"
       />
 
       <DashboardCard
         title="Expenses (this month)"
         value={formatRM(summary.expenses)}
         subtitle="Recorded expenses"
+        accent="rose"
       />
 
       <DashboardCard
         title="Cash Flow (this month)"
         value={formatRM(summary.cashflow)}
         subtitle={`Savings rate ${summary.savingsRate.toFixed(0)}%`}
+        accent={summary.cashflow >= 0 ? "amber" : "rose"}
       />
     </div>
   );
