@@ -4,6 +4,7 @@ import { ReactNode, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Sidebar from "./Sidebar";
+import AuthAccountCard from "./AuthAccountCard";
 
 const TABS = [
   { href: "/", label: "Home", icon: "🏠" },
@@ -79,6 +80,9 @@ function BottomNav() {
               >
                 ✕
               </button>
+            </div>
+            <div className="mb-4">
+              <AuthAccountCard onAction={() => setMoreOpen(false)} />
             </div>
             <div className="space-y-2">
               {MORE_LINKS.map((item) => (
