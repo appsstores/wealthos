@@ -1,1 +1,13 @@
-IyBXZWFsdGhPUyBEZXNrdG9wIChXaW5kb3dzKQoKRWxlY3Ryb24gd3JhcHBlciBhcm91bmQgdGhlIGxpdmUgV2VhbHRoT1Mgc2l0ZSAoaHR0cHM6Ly93ZWFsdGhvcy0zYnpocTE1ZWItaGFyejMudmVyY2VsLmFwcCkuCgpCdWlsZCBvbiBXaW5kb3dzIChvciB2aWEgR2l0SHViIEFjdGlvbnMsIHNlZSAuZ2l0aHViL3dvcmtmbG93cy9idWlsZC13aW5kb3dzLnltbCk6CgpgYGBiYXNoCmNkIGRlc2t0b3AKbnBtIGluc3RhbGwKbnBtIHJ1biBwYWNrYWdlLXdpbgpgYGAKCk91dHB1dDogYGRpc3QvV2VhbHRoT1Mtd2luMzIteDY0L1dlYWx0aE9TLmV4ZWAg4oCUIHVuemlwIHRoZSBmb2xkZXIgYW5kIGRvdWJsZS1jbGljayBXZWFsdGhPUy5leGUuIEl0IG5lZWRzIGludGVybmV0IChpdCBvcGVucyB0aGUgbGl2ZSBzaXRlKSBhbmQgZGF0YSBzdGF5cyBvbiB5b3VyIGRldmljZS4gVGhlIGFwcCBpcyB1bnNpZ25lZCwgc28gV2luZG93cyBTbWFydFNjcmVlbiBtYXkgd2FybiBvbiBmaXJzdCBydW4g4oCUIGNob29zZSAiTW9yZSBpbmZvIiA+ICJSdW4gYW55d2F5Ii4K
+# WealthOS Desktop (Windows)
+
+Electron wrapper around the live WealthOS site (https://wealthos-3bzhq15eb-harz3.vercel.app).
+
+Build on Windows (or via GitHub Actions, see .github/workflows/build-windows.yml):
+
+```bash
+cd desktop
+npm install
+npm run package-win
+```
+
+Output: `dist/WealthOS-win32-x64/WealthOS.exe` — unzip the folder and double-click WealthOS.exe. It needs internet (it opens the live site) and data stays on your device. The app is unsigned, so Windows SmartScreen may warn on first run — choose "More info" > "Run anyway".
