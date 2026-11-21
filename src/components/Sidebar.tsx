@@ -13,6 +13,7 @@ const NAV = [
   { href: "/plan", label: "Plan", icon: "🎯" },
   { href: "/atlas", label: "Atlas AI", icon: "🤖" },
   { href: "/documents", label: "Documents", icon: "📄" },
+  { href: "/profile", label: "Profile", icon: "👤" },
 ];
 
 export default function Sidebar() {
