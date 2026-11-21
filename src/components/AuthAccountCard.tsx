@@ -21,10 +21,22 @@ export default function AuthAccountCard({
   if (auth.configured && auth.user) {
     return (
       <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-3">
-        <p className="truncate text-sm font-semibold text-white">
-          {auth.displayName ?? auth.user.email}
-        </p>
-        <p className="truncate text-xs text-neutral-400">{auth.user.email}</p>
+        <div className="flex items-center gap-2">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-800 text-lg">
+            {auth.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={auth.avatarUrl} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span>{auth.avatarEmoji ?? (auth.displayName ?? auth.user.email ?? "?").charAt(0).toUpperCase()}</span>
+            )}
+          </span>
+          <span className="min-w-0">
+            <p className="truncate text-sm font-semibold text-white">
+              {auth.displayName ?? auth.user.email}
+            </p>
+            <p className="truncate text-xs text-neutral-400">{auth.user.email}</p>
+          </span>
+        </div>
         <p className="mt-1 text-xs text-green-400">✓ Account syncing</p>
         <button
           type="button"
