@@ -5,13 +5,6 @@ import { Investment } from "../types/investment";
 import { Loan } from "../types/loan";
 import { Budget } from "../types/budget";
 import { Goal } from "../types/goal";
-import { defaultAccounts } from "../data/accounts";
-import { defaultTransactions } from "../data/transactions";
-import { defaultBills } from "../data/bills";
-import { defaultInvestments } from "../data/investments";
-import { defaultLoans } from "../data/loans";
-import { defaultBudgets } from "../data/budgets";
-import { defaultGoals } from "../data/goals";
 
 const ACCOUNTS_KEY = "wealthos_accounts";
 const TRANSACTIONS_KEY = "wealthos_transactions";
@@ -20,6 +13,19 @@ const INVESTMENTS_KEY = "wealthos_investments";
 const LOANS_KEY = "wealthos_loans";
 const BUDGETS_KEY = "wealthos_budgets";
 const GOALS_KEY = "wealthos_goals";
+const USER_NAME_KEY = "wealthos_user_name";
+
+/** The user's own name, asked once on first run. Null when not set yet. */
+export function loadUserName(): string | null {
+  if (typeof window === "undefined") return null;
+  const saved = localStorage.getItem(USER_NAME_KEY);
+  return saved && saved.trim() ? saved.trim() : null;
+}
+
+export function saveUserName(name: string) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(USER_NAME_KEY, name.trim());
+}
 
 function loadCollection<T>(key: string, fallback: T[]): T[] {
   if (typeof window === "undefined") {
@@ -36,7 +42,7 @@ function loadCollection<T>(key: string, fallback: T[]): T[] {
     const parsed = JSON.parse(saved);
 
     // An empty saved array is a real choice (e.g. all accounts
-    // deleted) — return it instead of resurrecting the defaults.
+    // deleted) — return it instead of replacing it with the fallback.
     if (Array.isArray(parsed)) {
       return parsed as T[];
     }
@@ -54,7 +60,7 @@ function saveCollection<T>(key: string, items: T[]) {
 }
 
 export function loadAccounts(): Account[] {
-  return loadCollection(ACCOUNTS_KEY, defaultAccounts);
+  return loadCollection(ACCOUNTS_KEY, []);
 }
 
 export function saveAccounts(accounts: Account[]) {
@@ -62,7 +68,7 @@ export function saveAccounts(accounts: Account[]) {
 }
 
 export function loadTransactions(): Transaction[] {
-  return loadCollection(TRANSACTIONS_KEY, defaultTransactions);
+  return loadCollection(TRANSACTIONS_KEY, []);
 }
 
 export function saveTransactions(transactions: Transaction[]) {
@@ -70,7 +76,7 @@ export function saveTransactions(transactions: Transaction[]) {
 }
 
 export function loadBills(): Bill[] {
-  return loadCollection(BILLS_KEY, defaultBills);
+  return loadCollection(BILLS_KEY, []);
 }
 
 export function saveBills(bills: Bill[]) {
@@ -78,7 +84,7 @@ export function saveBills(bills: Bill[]) {
 }
 
 export function loadInvestments(): Investment[] {
-  return loadCollection(INVESTMENTS_KEY, defaultInvestments);
+  return loadCollection(INVESTMENTS_KEY, []);
 }
 
 export function saveInvestments(investments: Investment[]) {
@@ -86,7 +92,7 @@ export function saveInvestments(investments: Investment[]) {
 }
 
 export function loadLoans(): Loan[] {
-  return loadCollection(LOANS_KEY, defaultLoans);
+  return loadCollection(LOANS_KEY, []);
 }
 
 export function saveLoans(loans: Loan[]) {
@@ -94,7 +100,7 @@ export function saveLoans(loans: Loan[]) {
 }
 
 export function loadBudgets(): Budget[] {
-  return loadCollection(BUDGETS_KEY, defaultBudgets);
+  return loadCollection(BUDGETS_KEY, []);
 }
 
 export function saveBudgets(budgets: Budget[]) {
@@ -102,7 +108,7 @@ export function saveBudgets(budgets: Budget[]) {
 }
 
 export function loadGoals(): Goal[] {
-  return loadCollection(GOALS_KEY, defaultGoals);
+  return loadCollection(GOALS_KEY, []);
 }
 
 export function saveGoals(goals: Goal[]) {
