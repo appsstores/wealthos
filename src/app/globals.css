@@ -33,3 +33,9 @@ select,
 textarea {
   color-scheme: dark;
 }
+
+/* No blinking text caret on plain text (titles, amounts, labels) — only
+   real input fields show a caret when typing. */
+body :not(input):not(textarea):not(select):not([contenteditable="true"]) {
+  caret-color: transparent;
+}
