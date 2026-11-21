@@ -163,6 +163,39 @@ export function useAuth() {
     [notConfigured]
   );
 
+  /**
+   * Update the profile stored on the account (display name, avatar
+   * emoji and/or photo URL). Supabase merges this into the user's
+   * metadata, so it follows the user to every device on sign-in.
+   */
+  const updateProfile = useCallback(
+    async (patch: {
+      displayName?: string | null;
+      avatarEmoji?: string | null;
+      avatarUrl?: string | null;
+    }): Promise<AuthResult> => {
+      const supabase = getSupabase();
+      if (!supabase) return notConfigured();
+
+      const data: Record<string, string | null> = {};
+      if (patch.displayName !== undefined) {
+        data.display_name = patch.displayName;
+      }
+      if (patch.avatarEmoji !== undefined) {
+        data.avatar_emoji = patch.avatarEmoji;
+      }
+      if (patch.avatarUrl !== undefined) {
+        data.avatar_url = patch.avatarUrl;
+      }
+
+      const { error } = await supabase.auth.updateUser({ data });
+
+      if (error) return { ok: false, message: friendlyAuthError(error.message) };
+      return { ok: true, message: "Profile updated." };
+    },
+    [notConfigured]
+  );
+
   return {
     configured,
     loading,
@@ -173,11 +206,22 @@ export function useAuth() {
       typeof user?.user_metadata?.display_name === "string"
         ? (user.user_metadata.display_name as string)
         : null,
+    /** Avatar emoji from the account, if the user picked one. */
+    avatarEmoji:
+      typeof user?.user_metadata?.avatar_emoji === "string"
+        ? (user.user_metadata.avatar_emoji as string)
+        : null,
+    /** Profile photo URL from the account, if the user uploaded one. */
+    avatarUrl:
+      typeof user?.user_metadata?.avatar_url === "string"
+        ? (user.user_metadata.avatar_url as string)
+        : null,
     signUp,
     signIn,
     signOut,
     sendPasswordReset,
     updatePassword,
+    updateProfile,
   };
 }
 
