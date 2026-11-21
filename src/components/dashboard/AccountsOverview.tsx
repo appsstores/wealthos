@@ -1,26 +1,8 @@
 "use client";
 
 import { formatRM } from "../../lib/finance";
+import { getBankBrand } from "../../lib/banks";
 import type { useFinance } from "../../hooks/useFinance";
-
-function getIcon(type: string) {
-  switch (type) {
-    case "Savings":
-      return "🏦";
-    case "Current":
-      return "💳";
-    case "E-Wallet":
-      return "📱";
-    case "Wallet":
-      return "👛";
-    case "Investment":
-      return "📈";
-    case "Crypto":
-      return "₿";
-    default:
-      return "💰";
-  }
-}
 
 function getBadge(type: string) {
   switch (type) {
@@ -55,14 +37,18 @@ export default function AccountsOverview({
           <p className="text-neutral-500">No accounts yet.</p>
         )}
 
-        {finance.accounts.map((account) => (
+        {finance.accounts.map((account) => {
+          const brand = getBankBrand(account.bank);
+          return (
           <div
             key={account.id}
             className="flex items-center justify-between gap-3 rounded-xl bg-neutral-800/40 p-4"
           >
             <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-xl sm:h-12 sm:w-12 sm:text-2xl">
-                {getIcon(account.accountType)}
+              <div
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-tight sm:h-12 sm:w-12 sm:text-sm ${brand.badge}`}
+              >
+                {brand.short}
               </div>
               <div className="min-w-0">
                 <h3 className="truncate font-semibold">{account.bank}</h3>
@@ -77,7 +63,8 @@ export default function AccountsOverview({
               {formatRM(account.balance)}
             </p>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
