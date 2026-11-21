@@ -1,1 +1,40 @@
-Y29uc3QgeyBhcHAsIEJyb3dzZXJXaW5kb3csIHNoZWxsIH0gPSByZXF1aXJlKCdlbGVjdHJvbicpOwoKY29uc3QgTElWRV9VUkwgPSAnaHR0cHM6Ly93ZWFsdGhvcy0zYnpocTE1ZWItaGFyejMudmVyY2VsLmFwcCc7CgpmdW5jdGlvbiBjcmVhdGVXaW5kb3coKSB7CiAgY29uc3Qgd2luID0gbmV3IEJyb3dzZXJXaW5kb3coewogICAgd2lkdGg6IDEyODAsCiAgICBoZWlnaHQ6IDgwMCwKICAgIG1pbldpZHRoOiA5MDAsCiAgICBtaW5IZWlnaHQ6IDYwMCwKICAgIHRpdGxlOiAnV2VhbHRoT1MnLAogICAgYXV0b0hpZGVNZW51QmFyOiB0cnVlLAogICAgd2ViUHJlZmVyZW5jZXM6IHsKICAgICAgbm9kZUludGVncmF0aW9uOiBmYWxzZSwKICAgICAgY29udGV4dElzb2xhdGlvbjogdHJ1ZSwKICAgIH0sCiAgfSk7CgogIHdpbi5zZXRUaXRsZSgnV2VhbHRoT1MnKTsKICB3aW4ubG9hZFVSTChMSVZFX1VSTCk7CgogIC8vIE9wZW4gZXh0ZXJuYWwgbGlua3MgaW4gdGhlIGRlZmF1bHQgYnJvd3Nlciwgbm90IGluc2lkZSB0aGUgYXBwLgogIHdpbi53ZWJDb250ZW50cy5zZXRXaW5kb3dPcGVuSGFuZGxlcigoeyB1cmwgfSkgPT4gewogICAgaWYgKCF1cmwuc3RhcnRzV2l0aChMSVZFX1VSTCkpIHsKICAgICAgc2hlbGwub3BlbkV4dGVybmFsKHVybCk7CiAgICAgIHJldHVybiB7IGFjdGlvbjogJ2RlbnknIH07CiAgICB9CiAgICByZXR1cm4geyBhY3Rpb246ICdhbGxvdycgfTsKICB9KTsKfQoKYXBwLndoZW5SZWFkeSgpLnRoZW4oY3JlYXRlV2luZG93KTsKCmFwcC5vbignd2luZG93LWFsbC1jbG9zZWQnLCAoKSA9PiB7CiAgYXBwLnF1aXQoKTsKfSk7CgphcHAub24oJ2FjdGl2YXRlJywgKCkgPT4gewogIGlmIChCcm93c2VyV2luZG93LmdldEFsbFdpbmRvd3MoKS5sZW5ndGggPT09IDApIGNyZWF0ZVdpbmRvdygpOwp9KTsK
+const { app, BrowserWindow, shell } = require('electron');
+
+const LIVE_URL = 'https://wealthos-3bzhq15eb-harz3.vercel.app';
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 900,
+    minHeight: 600,
+    title: 'WealthOS',
+    autoHideMenuBar: true,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+
+  win.setTitle('WealthOS');
+  win.loadURL(LIVE_URL);
+
+  // Open external links in the default browser, not inside the app.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (!url.startsWith(LIVE_URL)) {
+      shell.openExternal(url);
+      return { action: 'deny' };
+    }
+    return { action: 'allow' };
+  });
+}
+
+app.whenReady().then(createWindow);
+
+app.on('window-all-closed', () => {
+  app.quit();
+});
+
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+});
