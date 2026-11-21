@@ -1,0 +1,27 @@
+name: Build Windows .exe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build Windows app
+        working-directory: desktop
+        run: |
+          npm install
+          npm run package-win
+      - name: Zip Windows folder
+        run: Compress-Archive -Path desktop/dist/WealthOS-win32-x64 -DestinationPath WealthOS-win32-x64.zip
+      - name: Upload to release v0.2.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v0.2.0 WealthOS-win32-x64.zip --clobber
