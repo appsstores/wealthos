@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import AccountMenu from "./AccountMenu";
+import { getBankBrand } from "../lib/banks";
 
 type AccountCardProps = {
   id: string;
@@ -12,42 +13,6 @@ type AccountCardProps = {
   onDelete: () => void;
 };
 
-function getIcon(bank: string) {
-  switch (bank) {
-    case "Maybank":
-    case "CIMB":
-    case "Public Bank":
-    case "RHB":
-    case "Hong Leong Bank":
-    case "AmBank":
-    case "Bank Islam":
-    case "Bank Muamalat":
-    case "OCBC":
-    case "UOB":
-    case "Alliance Bank":
-    case "Affin Bank":
-    case "BSN":
-      return "🏦";
-
-    case "Touch 'n Go eWallet":
-    case "Boost":
-    case "GrabPay":
-      return "📱";
-
-    case "BigPay":
-      return "💳";
-
-    case "Cash":
-      return "💵";
-
-    case "Wise":
-      return "💸";
-
-    default:
-      return "🏛️";
-  }
-}
-
 export default function AccountCard({
   id,
   bank,
@@ -57,9 +22,12 @@ export default function AccountCard({
   onDelete,
 }: AccountCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const brand = getBankBrand(bank);
 
   return (
-    <div className="relative rounded-2xl border border-neutral-800 bg-neutral-900 p-6 transition hover:border-green-500">
+    <div
+      className={`relative cursor-default rounded-2xl border border-neutral-800 bg-neutral-900 p-6 transition select-none ${brand.hover}`}
+    >
 
       <div className="flex justify-between items-start">
 
@@ -67,8 +35,10 @@ export default function AccountCard({
 
           <div className="flex items-center gap-3">
 
-            <span className="text-3xl">
-              {getIcon(bank)}
+            <span
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold tracking-tight ${brand.badge}`}
+            >
+              {brand.short}
             </span>
 
             <h2 className="min-w-0 break-words text-2xl font-bold">
