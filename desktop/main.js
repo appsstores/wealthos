@@ -1,6 +1,6 @@
 const { app, BrowserWindow, shell } = require('electron');
 
-const LIVE_URL = 'https://wealthos-3bzhq15eb-harz3.vercel.app';
+const LIVE_URL = 'https://wealthos-harz3.vercel.app';
 
 function createWindow() {
   const win = new BrowserWindow({
