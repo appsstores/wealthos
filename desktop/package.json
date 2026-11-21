@@ -1,1 +1,15 @@
-ewogICJuYW1lIjogIndlYWx0aG9zLWRlc2t0b3AiLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiZGVzY3JpcHRpb24iOiAiV2VhbHRoT1Mg4oCUIFBlcnNvbmFsIEFJIEZpbmFuY2lhbCBPcGVyYXRpbmcgU3lzdGVtIChXaW5kb3dzIGRlc2t0b3Agd3JhcHBlcikiLAogICJtYWluIjogIm1haW4uanMiLAogICJwcml2YXRlIjogdHJ1ZSwKICAic2NyaXB0cyI6IHsKICAgICJzdGFydCI6ICJlbGVjdHJvbiAuIiwKICAgICJwYWNrYWdlLXdpbiI6ICJlbGVjdHJvbi1wYWNrYWdlciAuIFdlYWx0aE9TIC0tcGxhdGZvcm09d2luMzIgLS1hcmNoPXg2NCAtLW91dD1kaXN0IC0tb3ZlcndyaXRlIC0tYXBwLXZlcnNpb249MC4yLjAgLS13aW4zMm1ldGFkYXRhLkNvbXBhbnlOYW1lPWFwcHNzdG9yZXMgLS13aW4zMm1ldGFkYXRhLkZpbGVEZXNjcmlwdGlvbj1cIldlYWx0aE9TIOKAlCBQZXJzb25hbCBBSSBGaW5hbmNpYWwgT3BlcmF0aW5nIFN5c3RlbVwiIC0td2luMzJtZXRhZGF0YS5Qcm9kdWN0TmFtZT1XZWFsdGhPUyIKICB9LAogICJkZXZEZXBlbmRlbmNpZXMiOiB7CiAgICAiQGVsZWN0cm9uL3BhY2thZ2VyIjogIl4xOC4zLjYiLAogICAgImVsZWN0cm9uIjogIl4zOC4wLjAiCiAgfQp9Cg==
+{
+  "name": "wealthos-desktop",
+  "version": "0.2.0",
+  "description": "WealthOS — Personal AI Financial Operating System (Windows desktop wrapper)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "package-win": "electron-packager . WealthOS --platform=win32 --arch=x64 --out=dist --overwrite --app-version=0.2.0 --win32metadata.CompanyName=appsstores --win32metadata.FileDescription=\"WealthOS — Personal AI Financial Operating System\" --win32metadata.ProductName=WealthOS"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^38.0.0"
+  }
+}
