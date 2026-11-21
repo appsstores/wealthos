@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import AppShell from "../../components/AppShell";
 import { useAuth } from "../../hooks/useAuth";
 import { getSupabase } from "../../lib/supabase";
 import {
@@ -156,8 +157,9 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 p-5">
-      <h1 className="text-2xl font-bold">Profile</h1>
+    <AppShell>
+      <div className="mx-auto max-w-2xl space-y-6 p-5">
+        <h1 className="text-2xl font-bold">Profile</h1>
 
       {/* Who you are */}
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
@@ -343,6 +345,7 @@ export default function ProfilePage() {
           Log out
         </button>
       ) : null}
-    </div>
+      </div>
+    </AppShell>
   );
 }
