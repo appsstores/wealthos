@@ -14,6 +14,32 @@ const LOANS_KEY = "wealthos_loans";
 const BUDGETS_KEY = "wealthos_budgets";
 const GOALS_KEY = "wealthos_goals";
 const USER_NAME_KEY = "wealthos_user_name";
+const AVATAR_KEY = "wealthos_avatar";
+
+/** Local avatar fallback ({ emoji, url }) for local-only mode. */
+export function loadAvatar(): { emoji: string | null; url: string | null } {
+  if (typeof window === "undefined") return { emoji: null, url: null };
+  try {
+    const parsed = JSON.parse(localStorage.getItem(AVATAR_KEY) ?? "null");
+    if (parsed && typeof parsed === "object") {
+      return {
+        emoji: typeof parsed.emoji === "string" ? parsed.emoji : null,
+        url: typeof parsed.url === "string" ? parsed.url : null,
+      };
+    }
+  } catch {
+    // Corrupt value — treat as no avatar.
+  }
+  return { emoji: null, url: null };
+}
+
+export function saveAvatar(avatar: {
+  emoji: string | null;
+  url: string | null;
+}) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(AVATAR_KEY, JSON.stringify(avatar));
+}
 
 /** The user's own name, asked once on first run. Null when not set yet. */
 export function loadUserName(): string | null {
