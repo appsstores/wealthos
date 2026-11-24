@@ -5,6 +5,7 @@ import type { Investment } from "../types/investment";
 import type { Loan } from "../types/loan";
 import type { Budget } from "../types/budget";
 import type { Goal } from "../types/goal";
+import type { RecurringTransaction } from "../types/recurring";
 import { getSupabase } from "./supabase";
 
 /**
@@ -39,6 +40,7 @@ export interface CloudData {
   loans: Loan[];
   budgets: Budget[];
   goals: Goal[];
+  recurring: RecurringTransaction[];
 }
 
 export function emptyCloudData(): CloudData {
@@ -51,6 +53,7 @@ export function emptyCloudData(): CloudData {
     loans: [],
     budgets: [],
     goals: [],
+    recurring: [],
   };
 }
 
@@ -63,6 +66,7 @@ export function cloudHasData(data: CloudData): boolean {
     data.loans.length > 0 ||
     data.budgets.length > 0 ||
     data.goals.length > 0 ||
+    data.recurring.length > 0 ||
     Boolean(data.displayName)
   );
 }
@@ -87,6 +91,7 @@ function rowToCloudData(row: Record<string, unknown>): CloudData {
     loans: asArray<Loan>(data.loans),
     budgets: asArray<Budget>(data.budgets),
     goals: asArray<Goal>(data.goals),
+    recurring: asArray<RecurringTransaction>(data.recurring),
   };
 }
 
@@ -128,6 +133,7 @@ export async function pushCloudData(
         loans: data.loans,
         budgets: data.budgets,
         goals: data.goals,
+        recurring: data.recurring,
       },
       updated_at: new Date().toISOString(),
     },
