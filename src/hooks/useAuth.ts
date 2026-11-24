@@ -16,6 +16,22 @@ import { getSupabase, isCloudConfigured } from "../lib/supabase";
  * - Signing out never deletes local data; it only stops syncing.
  */
 
+const PUBLIC_WEB_ORIGIN = "https://wealthos-harz3.vercel.app";
+
+/**
+ * When running inside the offline-bundled Android APK (https://localhost) or
+ * Windows desktop app (http://127.0.0.1), email confirmation & password reset
+ * links must open the live public web URL rather than localhost.
+ */
+function publicRedirectOrigin(): string {
+  if (typeof window === "undefined") return PUBLIC_WEB_ORIGIN;
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") {
+    return PUBLIC_WEB_ORIGIN;
+  }
+  return window.location.origin;
+}
+
 export interface AuthResult {
   ok: boolean;
   /** User-facing message, e.g. "Check your email to confirm your account." */
@@ -82,7 +98,10 @@ export function useAuth() {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { display_name: name.trim() } },
+        options: {
+          data: { display_name: name.trim() },
+          emailRedirectTo: `${publicRedirectOrigin()}/auth/`,
+        },
       });
 
       if (error) return { ok: false, message: friendlyAuthError(error.message) };
@@ -154,7 +173,7 @@ export function useAuth() {
         email.trim(),
         {
           // Supabase sends the user here after they click the email link.
-          redirectTo: `${window.location.origin}/auth/reset`,
+          redirectTo: `${publicRedirectOrigin()}/auth/reset/`,
         }
       );
 
