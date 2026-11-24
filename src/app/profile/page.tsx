@@ -651,59 +651,113 @@ export default function ProfilePage() {
           </button>
         ) : null}
 
-        {/* Delete account */}
-        {signedIn ? (
-          <section className="rounded-2xl border border-rose-900/70 bg-rose-950/20 p-5">
-            <h2 className="font-bold text-rose-300">Delete my account</h2>
-            <p className="mt-1 text-sm text-neutral-400">
-              Permanently deletes your account, your synced data and the data on
-              this device. This cannot be undone.
-            </p>
-            {!confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="mt-3 rounded-xl border border-rose-700 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-950"
-              >
-                Delete my account
-              </button>
-            ) : (
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        {/* Delete account & data — ALWAYS visible for Google Play compliance */}
+        <section className="rounded-2xl border border-rose-900/70 bg-rose-950/20 p-5">
+          <h2 className="font-bold text-rose-300">
+            {signedIn ? "Delete my account" : "Delete account & local data"}
+          </h2>
+          {signedIn ? (
+            <>
+              <p className="mt-1 text-sm text-neutral-400">
+                Permanently deletes your account, your synced cloud data and all
+                data on this device. This cannot be undone.
+              </p>
+              {!confirmDelete ? (
                 <button
                   type="button"
-                  disabled={saving}
-                  onClick={() => {
-                    setSaving(true);
-                    void auth.deleteAccount().then((result) => {
-                      setSaving(false);
-                      if (result.ok) {
-                        clearAllLocalData();
-                        router.push("/");
-                      } else {
-                        setDeleteMsg(
-                          result.message ?? "Could not delete your account."
-                        );
-                      }
-                    });
-                  }}
-                  className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                  onClick={() => setConfirmDelete(true)}
+                  className="mt-3 rounded-xl border border-rose-700 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-950"
                 >
-                  Yes, delete everything
+                  Delete my account
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="rounded-xl border border-neutral-600 px-4 py-2 text-sm font-semibold hover:bg-neutral-800"
-                >
-                  Keep my account
-                </button>
-              </div>
-            )}
-            {deleteMsg ? (
-              <p className="mt-2 text-sm text-rose-300">{deleteMsg}</p>
-            ) : null}
-          </section>
-        ) : null}
+              ) : (
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      setSaving(true);
+                      void auth.deleteAccount().then((result) => {
+                        setSaving(false);
+                        if (result.ok) {
+                          clearAllLocalData();
+                          window.dispatchEvent(new CustomEvent(DATA_UPDATED_EVENT));
+                          router.push("/");
+                        } else {
+                          setDeleteMsg(
+                            result.message ?? "Could not delete your account."
+                          );
+                        }
+                      });
+                    }}
+                    className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                  >
+                    Yes, delete everything
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-xl border border-neutral-600 px-4 py-2 text-sm font-semibold hover:bg-neutral-800"
+                  >
+                    Keep my account
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-neutral-400">
+                Clear all accounts, transactions, bills, budgets and settings
+                stored on this device. To delete a synced cloud account, sign in
+                first and tap &ldquo;Delete my account&rdquo;.
+              </p>
+              {!confirmDelete ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="rounded-xl border border-rose-700 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-950"
+                  >
+                    Delete all local data
+                  </button>
+                  {auth.configured && (
+                    <Link
+                      href="/auth"
+                      className="rounded-xl border border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-200 hover:bg-neutral-800"
+                    >
+                      Sign in to delete cloud account
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAllLocalData();
+                      window.dispatchEvent(new CustomEvent(DATA_UPDATED_EVENT));
+                      setConfirmDelete(false);
+                      router.push("/");
+                    }}
+                    className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500"
+                  >
+                    Yes, wipe all local data
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-xl border border-neutral-600 px-4 py-2 text-sm font-semibold hover:bg-neutral-800"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+          {deleteMsg ? (
+            <p className="mt-2 text-sm text-rose-300">{deleteMsg}</p>
+          ) : null}
+        </section>
 
         {/* Legal links */}
         <div className="flex items-center justify-center gap-4 pt-2 text-xs text-neutral-500">
