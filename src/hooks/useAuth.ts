@@ -124,6 +124,27 @@ export function useAuth() {
     await supabase.auth.signOut();
   }, []);
 
+  /**
+   * Permanently delete the signed-in account and its cloud data.
+   * Calls the `delete_own_account` database function (SECURITY DEFINER —
+   * it deletes the caller's own row from auth.users, which cascades to
+   * their user_data row). The app itself cannot delete an auth user.
+   */
+  const deleteAccount = useCallback(async (): Promise<AuthResult> => {
+    const supabase = getSupabase();
+    if (!supabase) return notConfigured();
+
+    const { error } = await supabase.rpc("delete_own_account");
+    if (error) {
+      return {
+        ok: false,
+        message: friendlyAuthError(error.message),
+      };
+    }
+    await supabase.auth.signOut();
+    return { ok: true, message: "Your account has been deleted." };
+  }, [notConfigured]);
+
   const sendPasswordReset = useCallback(
     async (email: string): Promise<AuthResult> => {
       const supabase = getSupabase();
@@ -219,6 +240,7 @@ export function useAuth() {
     signUp,
     signIn,
     signOut,
+    deleteAccount,
     sendPasswordReset,
     updatePassword,
     updateProfile,
