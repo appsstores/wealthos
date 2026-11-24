@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Transaction } from "../types/transaction";
 import { Bill } from "../types/bill";
 import { Loan } from "../types/loan";
+import { RecurringTransaction } from "../types/recurring";
 import {
   applyTransactionEffect,
   loadAccounts,
@@ -12,6 +13,7 @@ import {
   loadGoals,
   loadInvestments,
   loadLoans,
+  loadRecurring,
   loadTransactions,
   loadUserName,
   saveAccounts,
@@ -20,9 +22,16 @@ import {
   saveGoals,
   saveInvestments,
   saveLoans,
+  saveRecurring,
   saveTransactions,
   saveUserName,
 } from "../lib/storage";
+import {
+  advanceDueDate,
+  processDueRecurring,
+  todayKey,
+  transactionForRule,
+} from "../lib/recurring";
 import {
   cloudHasData,
   fetchCloudData,
@@ -94,6 +103,10 @@ export function useFinance() {
   const [loans, setLoans] = useCollection(loadLoans, saveLoans);
   const [budgets, setBudgets] = useCollection(loadBudgets, saveBudgets);
   const [goals, setGoals] = useCollection(loadGoals, saveGoals);
+  const [recurring, setRecurring] = useCollection(
+    loadRecurring,
+    saveRecurring
+  );
 
   // ---- Cloud sync state -------------------------------------------------
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("local");
@@ -126,8 +139,9 @@ export function useFinance() {
       loans,
       budgets,
       goals,
+      recurring,
     };
-  }, [auth.displayName, accounts, transactions, bills, investments, loans, budgets, goals]);
+  }, [auth.displayName, accounts, transactions, bills, investments, loans, budgets, goals, recurring]);
 
   const applyCloudData = useCallback((cloud: CloudData) => {
     setAccounts(cloud.accounts);
@@ -137,6 +151,7 @@ export function useFinance() {
     setLoans(cloud.loans);
     setBudgets(cloud.budgets);
     setGoals(cloud.goals);
+    setRecurring(cloud.recurring);
     if (cloud.displayName) saveUserName(cloud.displayName);
     lastSyncedJsonRef.current = JSON.stringify(cloud);
   }, [
@@ -147,6 +162,7 @@ export function useFinance() {
     setLoans,
     setBudgets,
     setGoals,
+    setRecurring,
   ]);
 
   // ---- Initial sync: runs once per sign-in, after collections load -----
@@ -265,6 +281,7 @@ export function useFinance() {
     loans,
     budgets,
     goals,
+    recurring,
   ]);
 
   /**
@@ -294,6 +311,7 @@ export function useFinance() {
             loans: [],
             budgets: [],
             goals: [],
+            recurring: [],
           };
           applyCloudData(empty);
           await pushCloudData(user.id, empty);
@@ -312,12 +330,49 @@ export function useFinance() {
     [auth.user, auth.displayName, syncStatus, applyCloudData, currentSnapshot]
   );
 
+  // ---- Recurring transactions: post anything due, once per session ----
+  // Runs only after the initial cloud sync (or immediately when there is
+  // no signed-in user), so a cloud copy never gets overwritten by local
+  // due postings before it has been fetched. The ref guard means a
+  // re-render never posts the same due date twice.
+  const recurringProcessedRef = useRef(false);
+  useEffect(() => {
+    if (recurringProcessedRef.current) return;
+    if (!collectionsReady || auth.loading) return;
+    if (auth.configured && auth.user && !initialSyncDone) return;
+    if (syncStatus === "conflict") return;
+
+    recurringProcessedRef.current = true;
+    const result = processDueRecurring(recurring, transactions, accounts);
+    if (result.postedCount === 0) return;
+    setTransactions(result.transactions);
+    setAccounts(result.accounts);
+    setRecurring(result.rules);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collectionsReady, auth.loading, auth.configured, auth.user?.id, initialSyncDone, syncStatus]);
+
   const addTransaction = useCallback(
     (transaction: Transaction) => {
       setTransactions((prev) => [transaction, ...prev]);
       setAccounts((prev) => applyTransactionEffect(prev, transaction, 1));
     },
     [setAccounts, setTransactions]
+  );
+
+  /** Post one recurring rule now (today) and advance its next due date. */
+  const postRecurringNow = useCallback(
+    (rule: RecurringTransaction) => {
+      const today = todayKey();
+      addTransaction(transactionForRule(rule, today));
+      setRecurring((prev) =>
+        prev.map((r) =>
+          r.id === rule.id
+            ? { ...r, nextDueDate: advanceDueDate(rule.nextDueDate <= today ? today : rule.nextDueDate, rule.frequency) }
+            : r
+        )
+      );
+    },
+    [addTransaction, setRecurring]
   );
 
   const updateTransaction = useCallback(
@@ -407,6 +462,9 @@ export function useFinance() {
     setBudgets,
     goals,
     setGoals,
+    recurring,
+    setRecurring,
+    postRecurringNow,
     addTransaction,
     updateTransaction,
     deleteTransaction,
