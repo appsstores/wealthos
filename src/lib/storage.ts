@@ -5,9 +5,11 @@ import { Investment } from "../types/investment";
 import { Loan } from "../types/loan";
 import { Budget } from "../types/budget";
 import { Goal } from "../types/goal";
+import { RecurringTransaction } from "../types/recurring";
 
 const ACCOUNTS_KEY = "wealthos_accounts";
 const TRANSACTIONS_KEY = "wealthos_transactions";
+const RECURRING_KEY = "wealthos_recurring";
 const BILLS_KEY = "wealthos_bills";
 const INVESTMENTS_KEY = "wealthos_investments";
 const LOANS_KEY = "wealthos_loans";
@@ -64,6 +66,7 @@ export function clearAllLocalData() {
     LOANS_KEY,
     BUDGETS_KEY,
     GOALS_KEY,
+    RECURRING_KEY,
     USER_NAME_KEY,
     AVATAR_KEY,
     "wealthos_sync_user_id",
@@ -118,6 +121,14 @@ export function loadTransactions(): Transaction[] {
 
 export function saveTransactions(transactions: Transaction[]) {
   saveCollection(TRANSACTIONS_KEY, transactions);
+}
+
+export function loadRecurring(): RecurringTransaction[] {
+  return loadCollection(RECURRING_KEY, []);
+}
+
+export function saveRecurring(rules: RecurringTransaction[]) {
+  saveCollection(RECURRING_KEY, rules);
 }
 
 export function loadBills(): Bill[] {
