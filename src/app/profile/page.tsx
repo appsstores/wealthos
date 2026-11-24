@@ -3,16 +3,46 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  Crown,
+  Download,
+  Upload,
+  Lock,
+  Eye,
+  EyeOff,
+  Globe,
+  Shield,
+} from "lucide-react";
 import AppShell from "../../components/AppShell";
 import { useAuth } from "../../hooks/useAuth";
+import { useAppPreferences } from "../../context/AppPreferencesContext";
+import { CURRENCIES, type CurrencyCode } from "../../lib/currency";
 import { getSupabase } from "../../lib/supabase";
 import {
   clearAllLocalData,
+  loadAccounts,
   loadAvatar,
+  loadBills,
+  loadBudgets,
+  loadGoals,
+  loadInvestments,
+  loadLoans,
+  loadRecurring,
+  loadTransactions,
   loadUserName,
+  saveAccounts,
   saveAvatar,
+  saveBills,
+  saveBudgets,
+  saveGoals,
+  saveInvestments,
+  saveLoans,
+  saveRecurring,
+  saveTransactions,
   saveUserName,
 } from "../../lib/storage";
+import { downloadTextFile } from "../../lib/export";
+import { DATA_UPDATED_EVENT } from "../../components/QuickAddModal";
 
 const EMOJIS = [
   "😀", "😎", "🤓", "😊", "🥳", "😴", "🚀", "💰",
@@ -28,6 +58,17 @@ function initialOf(name: string | null, email: string | null): string {
 export default function ProfilePage() {
   const router = useRouter();
   const auth = useAuth();
+  const {
+    currency,
+    setCurrency,
+    privacyMode,
+    togglePrivacyMode,
+    hasPin,
+    setPin,
+    clearPin,
+    lockNow,
+    isPro,
+  } = useAppPreferences();
 
   const [nameInput, setNameInput] = useState("");
   const [nameMsg, setNameMsg] = useState<string | null>(null);
@@ -35,6 +76,9 @@ export default function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordMsg, setPasswordMsg] = useState<string | null>(null);
   const [avatarMsg, setAvatarMsg] = useState<string | null>(null);
+  const [pinInput, setPinInput] = useState("");
+  const [pinMsg, setPinMsg] = useState<string | null>(null);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -44,8 +88,10 @@ export default function ProfilePage() {
     url: string | null;
   }>({ emoji: null, url: null });
   const fileRef = useRef<HTMLInputElement>(null);
+  const restoreRef = useRef<HTMLInputElement>(null);
 
-  // Local-only fallback for the avatar when there is no cloud account.
+  /* eslint-disable react-hooks/set-state-in-effect -- Sync form fields from
+     localStorage/auth after mount. */
   useEffect(() => {
     setLocalAvatar(loadAvatar());
   }, []);
@@ -54,6 +100,7 @@ export default function ProfilePage() {
     if (auth.displayName) setNameInput(auth.displayName);
     else if (!auth.user) setNameInput(loadUserName() ?? "");
   }, [auth.displayName, auth.user]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const signedIn = Boolean(auth.user);
   const avatarUrl = signedIn ? auth.avatarUrl : localAvatar.url;
@@ -79,6 +126,69 @@ export default function ProfilePage() {
     setSaving(false);
   }
 
+  async function handleSavePin() {
+    const cleaned = pinInput.replace(/\D/g, "");
+    if (cleaned.length !== 4) {
+      setPinMsg("Please enter exactly 4 digits.");
+      return;
+    }
+    await setPin(cleaned);
+    setPinInput("");
+    setPinMsg("4-digit PIN lock enabled.");
+  }
+
+  function exportFullBackup() {
+    const payload = {
+      app: "WealthOS",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      currency,
+      displayName: loadUserName(),
+      accounts: loadAccounts(),
+      transactions: loadTransactions(),
+      bills: loadBills(),
+      investments: loadInvestments(),
+      loans: loadLoans(),
+      budgets: loadBudgets(),
+      goals: loadGoals(),
+      recurring: loadRecurring(),
+    };
+    const stamp = new Date().toISOString().split("T")[0];
+    downloadTextFile(
+      `wealthos-backup-${stamp}.json`,
+      JSON.stringify(payload, null, 2),
+      "application/json"
+    );
+    setBackupMsg("Full JSON vault backup downloaded.");
+  }
+
+  async function restoreFullBackup(file: File) {
+    setBackupMsg(null);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      if (parsed.app !== "WealthOS") {
+        setBackupMsg("This file does not look like a WealthOS backup.");
+        return;
+      }
+      if (Array.isArray(parsed.accounts)) saveAccounts(parsed.accounts);
+      if (Array.isArray(parsed.transactions)) saveTransactions(parsed.transactions);
+      if (Array.isArray(parsed.bills)) saveBills(parsed.bills);
+      if (Array.isArray(parsed.investments)) saveInvestments(parsed.investments);
+      if (Array.isArray(parsed.loans)) saveLoans(parsed.loans);
+      if (Array.isArray(parsed.budgets)) saveBudgets(parsed.budgets);
+      if (Array.isArray(parsed.goals)) saveGoals(parsed.goals);
+      if (Array.isArray(parsed.recurring)) saveRecurring(parsed.recurring);
+      if (typeof parsed.displayName === "string" && parsed.displayName.trim()) {
+        saveUserName(parsed.displayName);
+      }
+      window.dispatchEvent(new CustomEvent(DATA_UPDATED_EVENT));
+      setBackupMsg("Backup restored successfully on this device.");
+    } catch {
+      setBackupMsg("Could not read that backup file. Please choose a valid WealthOS .json backup.");
+    }
+  }
+
   async function changePassword() {
     if (newPassword.length < 6) {
       setPasswordMsg("Password must be at least 6 characters.");
@@ -91,7 +201,9 @@ export default function ProfilePage() {
     setSaving(true);
     setPasswordMsg(null);
     const res = await auth.updatePassword(newPassword);
-    setPasswordMsg(res.ok ? "Password changed." : (res.message ?? "Could not change password."));
+    setPasswordMsg(
+      res.ok ? "Password changed." : (res.message ?? "Could not change password.")
+    );
     if (res.ok) {
       setNewPassword("");
       setConfirmPassword("");
@@ -141,7 +253,9 @@ export default function ProfilePage() {
     const { data } = supabase.storage.from("avatars").getPublicUrl(path);
     const res = await auth.updateProfile({ avatarUrl: data.publicUrl });
     setAvatarMsg(
-      res.ok ? "Photo updated." : (res.message ?? "Photo uploaded, but could not save it to your profile.")
+      res.ok
+        ? "Photo updated."
+        : (res.message ?? "Photo uploaded, but could not save it to your profile.")
     );
     setUploading(false);
   }
@@ -161,255 +275,450 @@ export default function ProfilePage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-2xl space-y-6 p-5">
-        <h1 className="text-2xl font-bold">Profile</h1>
-
-      {/* Who you are */}
-      <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-800 text-3xl">
-            {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
-            ) : (
-              <span>{avatarEmoji ?? initialOf(displayName, email)}</span>
-            )}
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-lg font-bold">
-              {displayName ?? "Welcome to WealthOS"}
-            </p>
-            <p className="truncate text-sm text-neutral-400">
-              {email ?? "Not signed in"}
-            </p>
-            <p className="mt-1 text-xs text-green-400">
-              {signedIn ? "✓ Account syncing" : "Local only — sign in to sync"}
-            </p>
-          </div>
-        </div>
-
-        {!signedIn && auth.configured ? (
-          <Link
-            href="/auth"
-            className="mt-4 block rounded-lg bg-white px-3 py-2 text-center text-sm font-semibold text-black hover:bg-neutral-200"
-          >
-            Sign in to sync
-          </Link>
-        ) : null}
-        {!auth.configured ? (
-          <p className="mt-4 text-sm text-neutral-400">
-            Cloud sync is not set up yet — your profile stays on this device
-            for now.
-          </p>
-        ) : null}
-      </section>
-
-      {/* Display name */}
-      <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
-        <h2 className="font-bold">Display name</h2>
-        <p className="mt-1 text-sm text-neutral-400">
-          This is the name the app greets you with.
-        </p>
-        <div className="mt-3 flex gap-2">
-          <input
-            type="text"
-            value={nameInput}
-            onChange={(e) => setNameInput(e.target.value)}
-            placeholder="Your name"
-            className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-white"
-          />
-          <button
-            type="button"
-            onClick={saveName}
-            disabled={saving}
-            className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-neutral-200 disabled:opacity-50"
-          >
-            Save
-          </button>
-        </div>
-        {nameMsg ? <p className="mt-2 text-sm text-neutral-300">{nameMsg}</p> : null}
-      </section>
-
-      {/* Avatar: emoji + photo */}
-      <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
-        <h2 className="font-bold">Display emoji &amp; photo</h2>
-        <p className="mt-1 text-sm text-neutral-400">
-          Pick an emoji, or upload a photo. The photo is used if you have
-          both.
-        </p>
-        <div className="mt-3 grid grid-cols-8 gap-2">
-          {EMOJIS.map((emoji) => (
-            <button
-              key={emoji}
-              type="button"
-              onClick={() => void pickEmoji(emoji)}
-              aria-label={`Use ${emoji} as avatar`}
-              className={`flex h-10 items-center justify-center rounded-lg text-2xl ${
-                avatarEmoji === emoji
-                  ? "bg-green-600"
-                  : "bg-neutral-800 hover:bg-neutral-700"
-              }`}
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => void pickEmoji(null)}
-            className="rounded-lg border border-neutral-700 px-3 py-2 text-sm font-semibold hover:bg-neutral-800"
-          >
-            Remove emoji
-          </button>
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            disabled={uploading || !signedIn}
-            className="rounded-lg border border-neutral-700 px-3 py-2 text-sm font-semibold hover:bg-neutral-800 disabled:opacity-50"
-          >
-            {uploading ? "Uploading…" : "Upload photo"}
-          </button>
-          {avatarUrl ? (
-            <button
-              type="button"
-              onClick={() => void removePhoto()}
-              className="rounded-lg border border-neutral-700 px-3 py-2 text-sm font-semibold hover:bg-neutral-800"
-            >
-              Remove photo
-            </button>
-          ) : null}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void uploadPhoto(file);
-              e.target.value = "";
-            }}
-          />
-        </div>
-        {!signedIn ? (
-          <p className="mt-2 text-sm text-neutral-400">
-            Photo upload needs a signed-in account.
-          </p>
-        ) : null}
-        {avatarMsg ? <p className="mt-2 text-sm text-neutral-300">{avatarMsg}</p> : null}
-      </section>
-
-      {/* Change password */}
-      {signedIn ? (
-        <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
-          <h2 className="font-bold">Change password</h2>
+      <div className="mx-auto max-w-2xl space-y-5 p-4 sm:p-6 lg:p-10">
+        <div>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">
+            Settings &amp; Profile
+          </h1>
           <p className="mt-1 text-sm text-neutral-400">
-            Signed in as {email}. Use at least 6 characters.
+            Currency, security lock, backups, and your account.
           </p>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="New password"
-            autoComplete="new-password"
-            className="mt-3 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-white"
-          />
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Confirm new password"
-            autoComplete="new-password"
-            className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-white"
-          />
-          <button
-            type="button"
-            onClick={() => void changePassword()}
-            disabled={saving}
-            className="mt-3 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-neutral-200 disabled:opacity-50"
-          >
-            Change password
-          </button>
-          {passwordMsg ? (
-            <p className="mt-2 text-sm text-neutral-300">{passwordMsg}</p>
+        </div>
+
+        {/* Who you are */}
+        <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-800 text-3xl">
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarUrl}
+                  alt="Profile"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>{avatarEmoji ?? initialOf(displayName, email)}</span>
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-lg font-bold">
+                {displayName ?? "Welcome to WealthOS"}
+              </p>
+              <p className="truncate text-sm text-neutral-400">
+                {email ?? "Not signed in"}
+              </p>
+              <p className="mt-1 text-xs text-emerald-400">
+                {signedIn ? "Account syncing active" : "Local only — sign in to sync"}
+              </p>
+            </div>
+          </div>
+
+          {!signedIn && auth.configured ? (
+            <Link
+              href="/auth"
+              className="mt-4 block rounded-xl bg-white px-4 py-2.5 text-center text-sm font-semibold text-black hover:bg-neutral-200"
+            >
+              Sign in to sync across devices
+            </Link>
           ) : null}
         </section>
-      ) : null}
 
-      {/* Log out */}
-      {signedIn ? (
-        <button
-          type="button"
-          onClick={() => {
-            void auth.signOut().then(() => router.push("/"));
-          }}
-          className="w-full rounded-lg border border-neutral-700 px-3 py-2 text-sm font-semibold hover:bg-neutral-800"
-        >
-          Log out
-        </button>
-      ) : null}
+        {/* WealthOS Pro Status */}
+        <section className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/30 via-neutral-950 to-emerald-950/30 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
+                <Crown className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-bold text-white">
+                  {isPro ? "WealthOS Pro Lifetime Active" : "WealthOS Free"}
+                </h2>
+                <p className="text-xs text-neutral-400">
+                  {isPro
+                    ? "Thank you for supporting WealthOS. All Pro features unlocked."
+                    : "One-time lifetime upgrade — no subscriptions, no ads."}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/pro"
+              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-black hover:bg-amber-300"
+            >
+              {isPro ? "View Benefits" : "Explore Pro"}
+            </Link>
+          </div>
+        </section>
 
-      {/* Delete account — permanently removes the account, its synced
-          data and the data on this device. */}
-      {signedIn ? (
-        <section className="rounded-2xl border border-red-900 bg-red-950/30 p-5">
-          <h2 className="font-bold text-red-300">Delete my account</h2>
-          <p className="mt-1 text-sm text-neutral-400">
-            This permanently deletes your account, your synced data and the
-            data on this device. This cannot be undone.
-          </p>
-          {!confirmDelete ? (
+        {/* Currency & Privacy Preferences */}
+        <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Globe className="h-4 w-4 text-emerald-400" />
+            <h2 className="font-bold">Currency &amp; Privacy</h2>
+          </div>
+
+          <div>
+            <label
+              htmlFor="currency-select"
+              className="block text-sm font-medium text-neutral-300"
+            >
+              Display currency
+            </label>
+            <select
+              id="currency-select"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+              className="mt-2 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+            >
+              {CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+            <div className="flex items-center gap-3">
+              {privacyMode ? (
+                <EyeOff className="h-5 w-5 text-emerald-400" />
+              ) : (
+                <Eye className="h-5 w-5 text-neutral-400" />
+              )}
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  Privacy Mode (Hide Balances)
+                </p>
+                <p className="text-xs text-neutral-400">
+                  Mask all monetary amounts in public places.
+                </p>
+              </div>
+            </div>
             <button
               type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="mt-3 rounded-lg border border-red-700 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-950"
+              onClick={togglePrivacyMode}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                privacyMode
+                  ? "bg-emerald-500 text-black"
+                  : "border border-neutral-700 bg-neutral-800 text-white"
+              }`}
             >
-              Delete my account
+              {privacyMode ? "On" : "Off"}
             </button>
-          ) : (
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          </div>
+        </section>
+
+        {/* Security: 4-Digit App PIN Lock */}
+        <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
+          <div className="flex items-center gap-2">
+            <Lock className="h-4 w-4 text-emerald-400" />
+            <h2 className="font-bold">App PIN Lock</h2>
+          </div>
+          <p className="mt-1 text-sm text-neutral-400">
+            Require a 4-digit PIN whenever WealthOS opens on this device. Your
+            PIN is hashed locally and never leaves your device.
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))}
+              placeholder={hasPin ? "Enter new 4-digit PIN" : "Set 4-digit PIN"}
+              className="min-w-[180px] flex-1 rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => void handleSavePin()}
+              className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
+            >
+              {hasPin ? "Update PIN" : "Enable PIN"}
+            </button>
+          </div>
+
+          {hasPin && (
+            <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={saving}
-                onClick={() => {
-                  setSaving(true);
-                  void auth.deleteAccount().then((result) => {
-                    setSaving(false);
-                    if (result.ok) {
-                      clearAllLocalData();
-                      router.push("/");
-                    } else {
-                      setDeleteMsg(
-                        result.message ?? "Could not delete your account."
-                      );
-                    }
-                  });
-                }}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+                onClick={lockNow}
+                className="rounded-xl border border-neutral-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-neutral-800"
               >
-                Yes, delete everything
+                Lock now
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmDelete(false)}
-                className="rounded-lg border border-neutral-600 px-4 py-2 text-sm font-semibold hover:bg-neutral-800"
+                onClick={() => {
+                  clearPin();
+                  setPinMsg("PIN lock removed.");
+                }}
+                className="rounded-xl border border-rose-800/70 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-950/40"
               >
-                Keep my account
+                Remove PIN
               </button>
             </div>
           )}
-          {deleteMsg ? (
-            <p className="mt-2 text-sm text-red-300">{deleteMsg}</p>
-          ) : null}
-          <p className="mt-3 text-xs text-neutral-500">
-            You can also read how your data is handled in the{" "}
-            <Link href="/privacy" className="underline hover:text-white">
-              Privacy Policy
-            </Link>
-            .
-          </p>
+
+          {pinMsg && <p className="mt-2 text-xs text-emerald-300">{pinMsg}</p>}
         </section>
-      ) : null}
+
+        {/* Full JSON Vault Backup & Restore */}
+        <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
+          <div className="flex items-center gap-2">
+            <Shield className="h-4 w-4 text-sky-400" />
+            <h2 className="font-bold">Data Backup &amp; Restore</h2>
+          </div>
+          <p className="mt-1 text-sm text-neutral-400">
+            Export your entire WealthOS vault (accounts, transactions, bills,
+            portfolio, budgets &amp; goals) as JSON, or restore from a backup
+            file anytime.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={exportFullBackup}
+              className="inline-flex items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
+            >
+              <Download className="h-4 w-4" />
+              Export Vault (.json)
+            </button>
+            <button
+              type="button"
+              onClick={() => restoreRef.current?.click()}
+              className="inline-flex items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
+            >
+              <Upload className="h-4 w-4" />
+              Restore Backup
+            </button>
+            <input
+              ref={restoreRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void restoreFullBackup(file);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          {backupMsg && (
+            <p className="mt-2 text-xs text-sky-300">{backupMsg}</p>
+          )}
+        </section>
+
+        {/* Display name */}
+        <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
+          <h2 className="font-bold">Display name</h2>
+          <p className="mt-1 text-sm text-neutral-400">
+            This is the name the app greets you with.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <input
+              type="text"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              placeholder="Your name"
+              className="min-w-0 flex-1 rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2.5 text-white"
+            />
+            <button
+              type="button"
+              onClick={() => void saveName()}
+              disabled={saving}
+              className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black hover:bg-neutral-200 disabled:opacity-50"
+            >
+              Save
+            </button>
+          </div>
+          {nameMsg ? (
+            <p className="mt-2 text-sm text-neutral-300">{nameMsg}</p>
+          ) : null}
+        </section>
+
+        {/* Avatar: emoji + photo */}
+        <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
+          <h2 className="font-bold">Avatar</h2>
+          <p className="mt-1 text-sm text-neutral-400">
+            Pick an emoji or upload a profile photo.
+          </p>
+          <div className="mt-3 grid grid-cols-8 gap-2">
+            {EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => void pickEmoji(emoji)}
+                aria-label={`Use ${emoji} as avatar`}
+                className={`flex h-10 items-center justify-center rounded-lg text-xl ${
+                  avatarEmoji === emoji
+                    ? "bg-emerald-600"
+                    : "bg-neutral-900 hover:bg-neutral-800"
+                }`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void pickEmoji(null)}
+              className="rounded-xl border border-neutral-700 px-3 py-2 text-xs font-semibold hover:bg-neutral-800"
+            >
+              Remove emoji
+            </button>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading || !signedIn}
+              className="rounded-xl border border-neutral-700 px-3 py-2 text-xs font-semibold hover:bg-neutral-800 disabled:opacity-50"
+            >
+              {uploading ? "Uploading…" : "Upload photo"}
+            </button>
+            {avatarUrl ? (
+              <button
+                type="button"
+                onClick={() => void removePhoto()}
+                className="rounded-xl border border-neutral-700 px-3 py-2 text-xs font-semibold hover:bg-neutral-800"
+              >
+                Remove photo
+              </button>
+            ) : null}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void uploadPhoto(file);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          {avatarMsg ? (
+            <p className="mt-2 text-sm text-neutral-300">{avatarMsg}</p>
+          ) : null}
+        </section>
+
+        {/* Change password */}
+        {signedIn ? (
+          <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
+            <h2 className="font-bold">Change password</h2>
+            <p className="mt-1 text-sm text-neutral-400">
+              Signed in as {email}. Use at least 6 characters.
+            </p>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="New password"
+              autoComplete="new-password"
+              className="mt-3 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2.5 text-white"
+            />
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Confirm new password"
+              autoComplete="new-password"
+              className="mt-2 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2.5 text-white"
+            />
+            <button
+              type="button"
+              onClick={() => void changePassword()}
+              disabled={saving}
+              className="mt-3 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-neutral-200 disabled:opacity-50"
+            >
+              Change password
+            </button>
+            {passwordMsg ? (
+              <p className="mt-2 text-sm text-neutral-300">{passwordMsg}</p>
+            ) : null}
+          </section>
+        ) : null}
+
+        {/* Log out */}
+        {signedIn ? (
+          <button
+            type="button"
+            onClick={() => {
+              void auth.signOut().then(() => router.push("/"));
+            }}
+            className="w-full rounded-xl border border-neutral-700 px-4 py-3 text-sm font-semibold hover:bg-neutral-900"
+          >
+            Log out
+          </button>
+        ) : null}
+
+        {/* Delete account */}
+        {signedIn ? (
+          <section className="rounded-2xl border border-rose-900/70 bg-rose-950/20 p-5">
+            <h2 className="font-bold text-rose-300">Delete my account</h2>
+            <p className="mt-1 text-sm text-neutral-400">
+              Permanently deletes your account, your synced data and the data on
+              this device. This cannot be undone.
+            </p>
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="mt-3 rounded-xl border border-rose-700 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-950"
+              >
+                Delete my account
+              </button>
+            ) : (
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    setSaving(true);
+                    void auth.deleteAccount().then((result) => {
+                      setSaving(false);
+                      if (result.ok) {
+                        clearAllLocalData();
+                        router.push("/");
+                      } else {
+                        setDeleteMsg(
+                          result.message ?? "Could not delete your account."
+                        );
+                      }
+                    });
+                  }}
+                  className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                >
+                  Yes, delete everything
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="rounded-xl border border-neutral-600 px-4 py-2 text-sm font-semibold hover:bg-neutral-800"
+                >
+                  Keep my account
+                </button>
+              </div>
+            )}
+            {deleteMsg ? (
+              <p className="mt-2 text-sm text-rose-300">{deleteMsg}</p>
+            ) : null}
+          </section>
+        ) : null}
+
+        {/* Legal links */}
+        <div className="flex items-center justify-center gap-4 pt-2 text-xs text-neutral-500">
+          <Link href="/privacy" className="underline hover:text-white">
+            Privacy Policy
+          </Link>
+          <span>·</span>
+          <Link href="/terms" className="underline hover:text-white">
+            Terms of Service
+          </Link>
+          <span>·</span>
+          <Link href="/pro" className="underline hover:text-amber-300">
+            WealthOS Pro
+          </Link>
+        </div>
       </div>
     </AppShell>
   );

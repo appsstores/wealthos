@@ -74,13 +74,14 @@ export default function UploadQueue({
       (d) => d.id === selectedDocument.id
     );
 
-    if (updated) {
+    if (updated && updated !== selectedDocument) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedDocument(updated);
     }
   }, [documents, selectedDocument]);
 
   return (
-    <div className="mt-8 grid grid-cols-2 gap-6">
+    <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
 
       <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6">
 

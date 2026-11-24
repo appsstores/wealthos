@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { CalendarDays, List } from "lucide-react";
 import AppShell from "../../components/AppShell";
+import TransactionCalendar from "../../components/TransactionCalendar";
 import TransactionSummaryCard from "../../components/TransactionSummaryCard";
 import TransactionCard from "../../components/TransactionCard";
 import AddTransactionModal from "../../components/AddTransactionModal";
@@ -47,6 +49,9 @@ export default function TransactionsPage() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<TransactionType | "All">("All");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
 
   function editTransaction(id: string) {
     const transaction = transactions.find((t) => t.id === id);
@@ -94,6 +99,12 @@ export default function TransactionsPage() {
     if (typeFilter !== "All") {
       list = list.filter((t) => t.type === typeFilter);
     }
+    if (dateFrom) {
+      list = list.filter((t) => t.date >= dateFrom);
+    }
+    if (dateTo) {
+      list = list.filter((t) => t.date <= dateTo);
+    }
     if (search.trim()) {
       const keyword = search.toLowerCase();
       list = list.filter(
@@ -116,7 +127,7 @@ export default function TransactionsPage() {
         list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }
     return list;
-  }, [transactions, search, typeFilter, sortBy]);
+  }, [transactions, search, typeFilter, dateFrom, dateTo, sortBy]);
 
   const summary = useMemo(() => {
     const income = filteredTransactions
@@ -141,35 +152,74 @@ export default function TransactionsPage() {
       <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-10">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-3xl font-bold sm:text-5xl">💳 Transactions</h1>
-            <p className="mt-3 text-neutral-400">
-              Track every income, expense and transfer. Balances update automatically.
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Transactions</h1>
+            <p className="mt-2 text-sm text-neutral-400">
+              Track every income, expense and transfer. Switch to Calendar view for daily spending totals.
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <div className="inline-flex rounded-xl border border-neutral-800 bg-neutral-900 p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                  viewMode === "list"
+                    ? "bg-emerald-600 text-white"
+                    : "text-neutral-400 hover:text-white"
+                }`}
+              >
+                <List className="h-4 w-4" />
+                List
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("calendar")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                  viewMode === "calendar"
+                    ? "bg-emerald-600 text-white"
+                    : "text-neutral-400 hover:text-white"
+                }`}
+              >
+                <CalendarDays className="h-4 w-4" />
+                Calendar
+              </button>
+            </div>
             <button
               onClick={() => setImportOpen(true)}
-              className="min-h-[48px] rounded-xl bg-neutral-800 px-5 py-3 font-semibold hover:bg-neutral-700"
+              className="min-h-[44px] rounded-xl bg-neutral-800 px-4 py-2.5 text-sm font-semibold hover:bg-neutral-700"
             >
-              ⇪ Import Statement
+              Import
             </button>
             <button
               onClick={exportCsv}
-              className="min-h-[48px] rounded-xl bg-neutral-800 px-5 py-3 font-semibold hover:bg-neutral-700"
+              className="min-h-[44px] rounded-xl bg-neutral-800 px-4 py-2.5 text-sm font-semibold hover:bg-neutral-700"
             >
-              ↓ Export CSV
+              Export CSV
             </button>
             <button
               onClick={() => {
                 setEditingTransaction(null);
                 setOpenModal(true);
               }}
-              className="min-h-[48px] rounded-xl bg-green-600 px-5 py-3 font-semibold hover:bg-green-500"
+              className="min-h-[44px] rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold hover:bg-emerald-500"
             >
-              + Add Transaction
+              + Add
             </button>
           </div>
         </div>
+
+        {viewMode === "calendar" && (
+          <div className="mt-6">
+            <TransactionCalendar
+              transactions={transactions}
+              accounts={accounts}
+              onEdit={editTransaction}
+            />
+          </div>
+        )}
+
+        {viewMode === "list" && (
+          <>
 
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
           <input
@@ -198,6 +248,41 @@ export default function TransactionsPage() {
             <option value="highest">Highest Amount</option>
             <option value="lowest">Lowest Amount</option>
           </select>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-neutral-400">From</label>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="min-h-[42px] rounded-xl border border-neutral-800 bg-neutral-900 px-3 text-xs text-white"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-neutral-400">To</label>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="min-h-[42px] rounded-xl border border-neutral-800 bg-neutral-900 px-3 text-xs text-white"
+            />
+          </div>
+          {(dateFrom || dateTo || search || typeFilter !== "All") && (
+            <button
+              type="button"
+              onClick={() => {
+                setDateFrom("");
+                setDateTo("");
+                setSearch("");
+                setTypeFilter("All");
+              }}
+              className="rounded-xl border border-neutral-700 px-3 py-2 text-xs font-semibold text-neutral-300 hover:bg-neutral-800"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4 lg:gap-5">
@@ -327,6 +412,8 @@ export default function TransactionsPage() {
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
 
       <StatementImport

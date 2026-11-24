@@ -1,12 +1,13 @@
 {
   "name": "wealthos-desktop",
-  "version": "0.2.0",
-  "description": "WealthOS — Personal AI Financial Operating System (Windows desktop wrapper)",
+  "version": "1.0.0",
+  "author": "appsstores",
+  "description": "WealthOS — Personal AI Financial Operating System (Offline-first Windows desktop app)",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "package-win": "electron-packager . WealthOS --platform=win32 --arch=x64 --out=dist --overwrite --app-version=0.2.0 --win32metadata.CompanyName=appsstores --win32metadata.FileDescription=\"WealthOS — Personal AI Financial Operating System\" --win32metadata.ProductName=WealthOS"
+    "package-win": "electron-packager . WealthOS --platform=win32 --arch=x64 --out=dist --overwrite --app-version=1.0.0 --win32metadata.CompanyName=appsstores --win32metadata.FileDescription=\"WealthOS — Personal AI Financial Operating System\" --win32metadata.ProductName=WealthOS"
   },
   "devDependencies": {
     "@electron/packager": "^18.3.6",

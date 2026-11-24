@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { billStatus, daysUntilDue, formatRM } from "../../lib/finance";
+import { billStatus, daysUntilDue } from "../../lib/finance";
+import { useAppPreferences } from "../../context/AppPreferencesContext";
 import type { useFinance } from "../../hooks/useFinance";
 
 export default function UpcomingBills({
@@ -10,6 +11,8 @@ export default function UpcomingBills({
 }: {
   finance: ReturnType<typeof useFinance>;
 }) {
+  const { formatAmount } = useAppPreferences();
+
   const upcoming = useMemo(() => {
     const today = new Date();
     return finance.bills
@@ -20,46 +23,50 @@ export default function UpcomingBills({
   }, [finance.bills]);
 
   return (
-    <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5 sm:p-6">
+    <div className="rounded-2xl border border-neutral-800/90 bg-neutral-950 p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold sm:text-2xl">Upcoming Bills</h2>
-          <p className="mt-2 text-sm text-neutral-400 sm:text-base">
-            What is due next, before it is due.
+          <h2 className="text-lg font-bold sm:text-xl">Upcoming Bills</h2>
+          <p className="mt-1 text-xs text-neutral-400 sm:text-sm">
+            Stay ahead before due dates arrive.
           </p>
         </div>
         <Link
           href="/bills"
-          className="shrink-0 rounded-lg bg-neutral-800 px-3 py-2 text-sm font-semibold hover:bg-neutral-700"
+          className="shrink-0 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-neutral-300 hover:border-neutral-700 hover:text-white"
         >
-          View all →
+          View all
         </Link>
       </div>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-5 space-y-2.5">
         {upcoming.length === 0 && (
-          <p className="text-neutral-500">
-            No unpaid bills — everything is settled for this month.
+          <p className="rounded-xl border border-dashed border-neutral-800 py-6 text-center text-sm text-neutral-500">
+            All bills are settled for this month.
           </p>
         )}
 
         {upcoming.map((bill) => (
           <div
             key={bill.id}
-            className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-neutral-800/40 p-4"
+            className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-neutral-900 bg-neutral-900/40 px-4 py-3"
           >
             <div className="min-w-0">
-              <h3 className="truncate font-semibold">{bill.name}</h3>
-              <p className="text-sm text-neutral-500">
+              <h3 className="truncate text-sm font-semibold text-white">
+                {bill.name}
+              </h3>
+              <p className="text-xs text-neutral-500">
                 Due day {bill.dueDay} · {bill.category}
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="font-bold">{formatRM(bill.amount)}</p>
+              <p className="text-sm font-bold tabular-nums text-white">
+                {formatAmount(bill.amount)}
+              </p>
               <p
-                className={`text-sm font-semibold ${
+                className={`text-xs font-semibold ${
                   bill.days < 0
-                    ? "text-red-400"
+                    ? "text-rose-400"
                     : bill.days <= 3
                       ? "text-amber-400"
                       : "text-neutral-400"

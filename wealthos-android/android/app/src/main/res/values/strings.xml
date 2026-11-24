@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WealthOS</string>
+    <string name="title_activity_main">WealthOS</string>
+    <string name="package_name">com.appsstores.wealthos</string>
+    <string name="custom_url_scheme">com.appsstores.wealthos</string>
+</resources>

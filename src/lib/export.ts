@@ -1,5 +1,6 @@
 import type { Account } from "../types/account";
 import type { Transaction } from "../types/transaction";
+import { tryNativeShareFile } from "./nativeBridge";
 
 function csvCell(value: string | number): string {
   const text = String(value);
@@ -33,12 +34,15 @@ export function transactionsToCsv(
     .join("\r\n");
 }
 
-/** Trigger a browser download of a text file (CSV export). */
+/** Trigger native Android Share Sheet when available, or browser download. */
 export function downloadTextFile(
   filename: string,
   contents: string,
   mimeType = "text/csv;charset=utf-8"
 ): void {
+  if (tryNativeShareFile(filename, contents, mimeType)) {
+    return;
+  }
   const blob = new Blob([contents], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

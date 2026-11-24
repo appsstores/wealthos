@@ -41,6 +41,7 @@ import {
   type CloudData,
 } from "../lib/cloudSync";
 import { useAuth, type UseAuth } from "./useAuth";
+import { useAppPreferences } from "../context/AppPreferencesContext";
 import { currentMonthKey } from "../lib/finance";
 
 /**
@@ -90,6 +91,9 @@ export type SyncStatus =
 
 export function useFinance() {
   const auth: UseAuth = useAuth();
+  // Subscribe so every page using useFinance re-renders immediately when
+  // Currency or Privacy Mode (hide balances) toggles.
+  useAppPreferences();
   const [accounts, setAccounts] = useCollection(loadAccounts, saveAccounts);
   const [transactions, setTransactions] = useCollection(
     loadTransactions,
@@ -127,6 +131,33 @@ export function useFinance() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCollectionsReady(true);
   }, []);
+
+  // Stay in sync when Quick-Add or Vault Restore writes directly to localStorage.
+  useEffect(() => {
+    const refreshFromStorage = () => {
+      setAccounts(loadAccounts());
+      setTransactions(loadTransactions());
+      setBills(loadBills());
+      setInvestments(loadInvestments());
+      setLoans(loadLoans());
+      setBudgets(loadBudgets());
+      setGoals(loadGoals());
+      setRecurring(loadRecurring());
+    };
+    window.addEventListener("wealthos:data-updated", refreshFromStorage);
+    return () => {
+      window.removeEventListener("wealthos:data-updated", refreshFromStorage);
+    };
+  }, [
+    setAccounts,
+    setTransactions,
+    setBills,
+    setInvestments,
+    setLoans,
+    setBudgets,
+    setGoals,
+    setRecurring,
+  ]);
 
   // Current state as one snapshot, for the sync effects below.
   const currentSnapshot = useCallback((): CloudData => {

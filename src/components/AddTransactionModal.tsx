@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Account } from "../types/account";
 import { Transaction, TransactionType } from "../types/transaction";
 import { incomeCategories, expenseCategories } from "../data/categories";
+import { loadCustomCategories } from "../lib/storage";
+import { LHDN_RELIEF_RULES, type TaxReliefCategory } from "../types/malaysia";
 import Modal from "./Modal";
 
 interface AddTransactionModalProps {
@@ -29,10 +31,12 @@ export default function AddTransactionModal({
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
   const [note, setNote] = useState("");
+  const [taxReliefTag, setTaxReliefTag] = useState<TaxReliefCategory | "">("");
 
   const categories = useMemo(() => {
-    if (type === "Income") return incomeCategories;
-    if (type === "Expense") return expenseCategories;
+    const custom = loadCustomCategories();
+    if (type === "Income") return [...incomeCategories, ...custom.income];
+    if (type === "Expense") return [...expenseCategories, ...custom.expense];
     return [];
   }, [type]);
 
@@ -50,6 +54,7 @@ export default function AddTransactionModal({
       setAmount(transaction.amount.toString());
       setDate(transaction.date);
       setNote(transaction.note);
+      setTaxReliefTag(transaction.taxReliefTag ?? "");
       return;
     }
 
@@ -60,6 +65,7 @@ export default function AddTransactionModal({
     setAmount("");
     setDate(new Date().toISOString().split("T")[0]);
     setNote("");
+    setTaxReliefTag("");
   }, [open, transaction, accounts]);
 
   useEffect(() => {
@@ -86,6 +92,8 @@ export default function AddTransactionModal({
       amount: value,
       note: note.trim(),
       date,
+      taxReliefTag:
+        type === "Expense" && taxReliefTag ? taxReliefTag : undefined,
     };
 
     onSave(next, transaction);
@@ -207,6 +215,26 @@ export default function AddTransactionModal({
             placeholder="Optional notes..."
           />
         </div>
+
+        {type === "Expense" && (
+          <div>
+            <label className={labelClass}>LHDN Tax Relief Tag (Optional)</label>
+            <select
+              value={taxReliefTag}
+              onChange={(e) =>
+                setTaxReliefTag(e.target.value as TaxReliefCategory | "")
+              }
+              className={inputClass}
+            >
+              <option value="">None</option>
+              {LHDN_RELIEF_RULES.map((r) => (
+                <option key={r.category} value={r.category}>
+                  {r.category} (Cap RM {r.capRM.toLocaleString()})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       <div className="mt-8 flex justify-end gap-4">

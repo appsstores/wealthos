@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CheckCircle2, CloudOff, RefreshCw, AlertTriangle } from "lucide-react";
 import AppShell from "../components/AppShell";
 import SummaryCards from "../components/dashboard/SummaryCards";
 import RecentTransactions from "../components/dashboard/RecentTransactions";
@@ -10,32 +11,80 @@ import TopSpending from "../components/dashboard/TopSpending";
 import MonthlySpendingChart from "../components/dashboard/MonthlySpendingChart";
 import UpcomingBills from "../components/dashboard/UpcomingBills";
 import QuickActions from "../components/dashboard/QuickActions";
+import NetWorthForecastChart from "../components/dashboard/NetWorthForecastChart";
+import FinancialHealthCard from "../components/dashboard/FinancialHealthCard";
+import SmartAlertsBanner from "../components/dashboard/SmartAlertsBanner";
 import { useFinance } from "../hooks/useFinance";
+import { useAppPreferences } from "../context/AppPreferencesContext";
+import { CURRENCIES, type CurrencyCode } from "../lib/currency";
 import { loadUserName, saveUserName } from "../lib/storage";
 
 function greetingForHour(hour: number): string {
-  if (hour < 12) return "Good Morning";
-  if (hour < 18) return "Good Afternoon";
-  return "Good Evening";
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
 }
 
-function syncStatusText(
-  status: string,
-  configured: boolean,
-  signedIn: boolean
-): string {
-  if (!configured) return "Local only — cloud sync is not set up yet";
-  if (!signedIn) return "Not signed in — data stays on this device only";
-  if (status === "synced") return "✓ Synced across your devices";
-  if (status === "syncing") return "Syncing…";
-  if (status === "conflict")
-    return "Sync paused — this device was used by another account";
-  if (status === "error") return "Sync failed — your data is safe on this device";
-  return "Local only";
+function SyncPill({
+  status,
+  configured,
+  signedIn,
+  email,
+}: {
+  status: string;
+  configured: boolean;
+  signedIn: boolean;
+  email?: string | null;
+}) {
+  if (!configured) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-xs text-neutral-400">
+        <CloudOff className="h-3.5 w-3.5" />
+        Local vault on this device
+      </span>
+    );
+  }
+  if (!signedIn) {
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-neutral-400">
+        <span>Data stored on this device</span>
+        <span>·</span>
+        <Link
+          href="/auth"
+          className="font-semibold text-emerald-400 underline hover:text-emerald-300"
+        >
+          Sign in to sync across devices
+        </Link>
+      </span>
+    );
+  }
+  if (status === "synced") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+        <CheckCircle2 className="h-3.5 w-3.5" />
+        Synced{email ? ` · ${email}` : ""}
+      </span>
+    );
+  }
+  if (status === "syncing") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
+        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+        Syncing…
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+      <AlertTriangle className="h-3.5 w-3.5" />
+      {status === "conflict" ? "Sync paused — account mismatch" : "Sync pending — saved locally"}
+    </span>
+  );
 }
 
 export default function Home() {
   const finance = useFinance();
+  const { currency, setCurrency } = useAppPreferences();
   const { auth, syncStatus, syncError, syncConflict, resolveSyncConflict } =
     finance;
   const [userName, setUserName] = useState<string | null>(null);
@@ -43,8 +92,6 @@ export default function Home() {
   const [nameInput, setNameInput] = useState("");
 
   useEffect(() => {
-    // Reading localStorage after mount is intended: the server render
-    // has no access to the stored name.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUserName(loadUserName());
     setNameLoaded(true);
@@ -57,14 +104,14 @@ export default function Home() {
     setUserName(trimmed);
   };
 
-  // The account name wins when signed in; otherwise the local name.
   const displayName = auth.displayName ?? userName;
 
   if (!nameLoaded || auth.loading) {
     return (
       <AppShell>
         <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-10">
-          <p className="text-neutral-400">Loading…</p>
+          <div className="h-10 w-56 animate-pulse rounded-xl bg-neutral-900" />
+          <div className="mt-6 h-48 animate-pulse rounded-3xl bg-neutral-900" />
         </div>
       </AppShell>
     );
@@ -73,18 +120,30 @@ export default function Home() {
   if (!displayName) {
     return (
       <AppShell>
-        <div className="mx-auto flex min-h-[70vh] w-full max-w-md items-center justify-center p-4 sm:p-6">
-          <div className="w-full rounded-2xl border border-neutral-800 bg-neutral-950 p-6 sm:p-8">
-            <h1 className="text-3xl font-bold">Welcome to WealthOS 👋</h1>
-            <p className="mt-3 text-neutral-400">
-              Your Personal AI Financial Operating System. Let&apos;s start
-              with your name.
-            </p>
+        <div className="mx-auto flex min-h-[75vh] w-full max-w-md items-center justify-center p-4 sm:p-6">
+          <div className="w-full rounded-3xl border border-neutral-800 bg-neutral-950 p-6 shadow-2xl sm:p-8">
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/wealthos-icon.jpg"
+                alt="WealthOS"
+                className="h-12 w-12 rounded-2xl border border-neutral-800 object-cover"
+              />
+              <div>
+                <h1 className="text-2xl font-bold text-white">
+                  Welcome to WealthOS
+                </h1>
+                <p className="text-xs text-neutral-400">
+                  Your money, in one place. No ads.
+                </p>
+              </div>
+            </div>
+
             <label
               htmlFor="user-name"
               className="mt-6 block text-sm font-medium text-neutral-300"
             >
-              What&apos;s your name?
+              What should we call you?
             </label>
             <input
               id="user-name"
@@ -96,22 +155,43 @@ export default function Home() {
               }}
               placeholder="Your name"
               autoFocus
-              className="mt-2 w-full rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-3 text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+              className="mt-2 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3 text-white placeholder:text-neutral-500 focus:border-emerald-500 focus:outline-none"
             />
+
+            <label
+              htmlFor="onboarding-currency"
+              className="mt-4 block text-sm font-medium text-neutral-300"
+            >
+              Primary currency
+            </label>
+            <select
+              id="onboarding-currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+              className="mt-2 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3 text-white focus:border-emerald-500 focus:outline-none"
+            >
+              {CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+
             <button
               type="button"
               onClick={saveName}
               disabled={!nameInput.trim()}
-              className="mt-4 w-full rounded-lg bg-white px-6 py-3 font-semibold text-black hover:bg-neutral-200 disabled:opacity-50"
+              className="mt-6 w-full rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-black transition hover:bg-emerald-400 disabled:opacity-40"
             >
-              Continue
+              Get Started
             </button>
+
             {auth.configured && !auth.user ? (
               <Link
                 href="/auth"
-                className="mt-4 block w-full text-center text-sm text-neutral-400 underline hover:text-white"
+                className="mt-4 block w-full text-center text-xs text-neutral-400 underline hover:text-white"
               >
-                Or sign in / create an account to sync across devices
+                Already have an account? Sign in to sync
               </Link>
             ) : null}
           </div>
@@ -123,55 +203,51 @@ export default function Home() {
   return (
     <AppShell>
       <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-10">
-        <h1 className="text-3xl font-bold sm:text-5xl">
-          {greetingForHour(new Date().getHours())}, {displayName} 👋
-        </h1>
-
-        <p className="mt-3 text-neutral-400">
-          Welcome to your Personal AI Financial Operating System.
-        </p>
-
-        <p className="mt-2 text-sm text-neutral-500">
-          {syncStatusText(syncStatus, auth.configured, Boolean(auth.user))}
-          {auth.user ? ` · ${auth.user.email}` : null}
-          {auth.configured && !auth.user ? (
-            <>
-              {" · "}
-              <Link href="/auth" className="underline hover:text-white">
-                Sign in to sync
-              </Link>
-            </>
-          ) : null}
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-widest text-neutral-500">
+              {greetingForHour(new Date().getHours())}
+            </p>
+            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              {displayName}
+            </h1>
+          </div>
+          <SyncPill
+            status={syncStatus}
+            configured={auth.configured}
+            signedIn={Boolean(auth.user)}
+            email={auth.user?.email}
+          />
+        </div>
 
         {syncStatus === "error" && syncError ? (
-          <p className="mt-4 rounded-lg border border-red-900 bg-red-950/50 px-4 py-3 text-sm text-red-300">
-            Cloud sync failed ({syncError}). Your data is safe on this
-            device — it will try again when you make a change.
+          <p className="mt-4 rounded-xl border border-rose-900/70 bg-rose-950/40 px-4 py-3 text-xs text-rose-200 sm:text-sm">
+            Cloud sync failed ({syncError}). Your data is safe on this device —
+            it will retry automatically on your next change.
           </p>
         ) : null}
 
         {syncConflict ? (
-          <div className="mt-4 rounded-lg border border-yellow-900 bg-yellow-950/50 px-4 py-3 text-sm text-yellow-200">
+          <div className="mt-4 rounded-2xl border border-amber-900 bg-amber-950/40 px-4 py-3 text-sm text-amber-200">
             <p className="font-semibold">
               This device was used by another account before.
             </p>
-            <p className="mt-1 text-yellow-200/80">
-              To avoid mixing up two people&apos;s money, sync is paused.
-              Choose what to do with the data on this device:
+            <p className="mt-1 text-xs text-amber-200/80">
+              To avoid mixing up two people&apos;s money, sync is paused. Choose
+              what to do with the data on this device:
             </p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
                 onClick={() => void resolveSyncConflict("upload")}
-                className="rounded-lg bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200"
+                className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-neutral-200"
               >
                 Upload this device&apos;s data to my account
               </button>
               <button
                 type="button"
                 onClick={() => void resolveSyncConflict("fresh")}
-                className="rounded-lg border border-neutral-600 px-4 py-2 font-semibold text-white hover:bg-neutral-800"
+                className="rounded-xl border border-neutral-600 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800"
               >
                 Start fresh from my cloud
               </button>
@@ -179,20 +255,27 @@ export default function Home() {
           </div>
         ) : null}
 
+        <SmartAlertsBanner finance={finance} />
+
         <SummaryCards finance={finance} />
 
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:mt-10 lg:grid-cols-2">
-          <RecentTransactions finance={finance} />
-          <AccountsOverview finance={finance} />
-          <TopSpending finance={finance} />
-          <MonthlySpendingChart finance={finance} />
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:mt-8 lg:grid-cols-[1.55fr_1fr]">
+          <NetWorthForecastChart finance={finance} />
+          <FinancialHealthCard finance={finance} />
         </div>
 
-        <div className="mt-6 lg:mt-10">
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:mt-8 lg:grid-cols-2">
+          <TopSpending finance={finance} />
+          <MonthlySpendingChart finance={finance} />
+          <RecentTransactions finance={finance} />
+          <AccountsOverview finance={finance} />
+        </div>
+
+        <div className="mt-5 lg:mt-8">
           <UpcomingBills finance={finance} />
         </div>
 
-        <div className="mt-6 lg:mt-10">
+        <div className="mt-5 lg:mt-8">
           <QuickActions />
         </div>
       </div>

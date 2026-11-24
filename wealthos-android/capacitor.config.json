@@ -1,0 +1,14 @@
+{
+  "appId": "com.appsstores.wealthos",
+  "appName": "WealthOS",
+  "webDir": "www",
+  "backgroundColor": "#050507",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#050507"
+  },
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  }
+}

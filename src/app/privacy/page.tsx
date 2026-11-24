@@ -90,8 +90,8 @@ export default function PrivacyPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li>We never sell your data.</li>
             <li>We show no ads and use no advertising trackers.</li>
-            <li>We never read your passwords — they are hashed.</li>
-            <li>We never access your bank accounts.</li>
+            <li>We never read your passwords or local app PIN — both are hashed.</li>
+            <li>We never access your bank accounts or store payment card details (any optional one-time Pro purchase is processed securely by Google Play or our payment provider).</li>
           </ul>
         </section>
 

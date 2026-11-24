@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import AppShell from "../../components/AppShell";
+import DebtPayoffPlanner from "../../components/DebtPayoffPlanner";
 import Modal from "../../components/Modal";
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
 import { useFinance } from "../../hooks/useFinance";
@@ -525,6 +526,8 @@ export default function PortfolioPage() {
               </div>
             ))}
           </div>
+
+          <DebtPayoffPlanner loans={loans} />
         </section>
       </div>
 

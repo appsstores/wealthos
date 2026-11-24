@@ -1,0 +1,17 @@
+{
+  "name": "wealthos",
+  "version": "0.2.0",
+  "description": "WealthOS \u2014 Personal AI Financial Operating System (Android wrapper)",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^7.6.10",
+    "@capacitor/cli": "^7.6.10",
+    "@capacitor/core": "^7.6.10"
+  }
+}

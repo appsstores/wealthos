@@ -91,9 +91,15 @@
 
 - [ ] Bank account sync (live balances from real banks — needs a banking
       aggregator and your approval; everything today is manual entry)
-- [ ] Recurring transactions (auto-posted income/expenses)
+- [x] Recurring transactions (auto-posted income/expenses) — weekly/monthly
+      rules on the Transactions page, with pause, Post now and cloud sync
+      (built 2026-11-24, not yet pushed/deployed)
+- [x] CSV export of transactions on the Transactions page (built 2026-11-24,
+      not yet pushed/deployed)
 - [ ] CSV / bank-statement import on the Transactions page
-- [ ] Push notifications for bills due
+- [ ] Push notifications for bills due — Firebase project "wealthos"
+      (wealthos-4dc7f) created 2026-11-24 with FCM enabled; the in-app
+      notification wiring is still to build
 - [ ] Native Android / iOS app (the web app is mobile-first and installable
       to the home screen; a store app needs Apple/Google developer accounts)
 - [ ] Cloud sync across devices (data currently lives in the browser's

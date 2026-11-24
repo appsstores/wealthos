@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "306903989388",
+    "project_id": "wealthos-4dc7f",
+    "storage_bucket": "wealthos-4dc7f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:306903989388:android:73aea1e37bcc03c4560fa9",
+        "android_client_info": {
+          "package_name": "com.appsstores.wealthos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAMQ30_MCBrxIUwNoGBA7IYLjRElu7B-o0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

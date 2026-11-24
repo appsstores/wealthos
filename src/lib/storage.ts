@@ -6,6 +6,11 @@ import { Loan } from "../types/loan";
 import { Budget } from "../types/budget";
 import { Goal } from "../types/goal";
 import { RecurringTransaction } from "../types/recurring";
+import {
+  type CustomCategories,
+  type MalaysiaWealthState,
+  defaultMalaysiaWealth,
+} from "../types/malaysia";
 
 const ACCOUNTS_KEY = "wealthos_accounts";
 const TRANSACTIONS_KEY = "wealthos_transactions";
@@ -17,6 +22,55 @@ const BUDGETS_KEY = "wealthos_budgets";
 const GOALS_KEY = "wealthos_goals";
 const USER_NAME_KEY = "wealthos_user_name";
 const AVATAR_KEY = "wealthos_avatar";
+const CUSTOM_CATEGORIES_KEY = "wealthos_custom_categories";
+const MALAYSIA_WEALTH_KEY = "wealthos_malaysia_wealth";
+
+export function loadCustomCategories(): CustomCategories {
+  if (typeof window === "undefined") return { expense: [], income: [] };
+  try {
+    const parsed = JSON.parse(
+      localStorage.getItem(CUSTOM_CATEGORIES_KEY) ?? "null"
+    );
+    if (parsed && typeof parsed === "object") {
+      return {
+        expense: Array.isArray(parsed.expense)
+          ? parsed.expense.filter((x: unknown): x is string => typeof x === "string")
+          : [],
+        income: Array.isArray(parsed.income)
+          ? parsed.income.filter((x: unknown): x is string => typeof x === "string")
+          : [],
+      };
+    }
+  } catch {
+    // Ignore corrupt JSON
+  }
+  return { expense: [], income: [] };
+}
+
+export function saveCustomCategories(cats: CustomCategories) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(cats));
+}
+
+export function loadMalaysiaWealth(): MalaysiaWealthState {
+  if (typeof window === "undefined") return defaultMalaysiaWealth();
+  try {
+    const parsed = JSON.parse(
+      localStorage.getItem(MALAYSIA_WEALTH_KEY) ?? "null"
+    );
+    if (parsed && typeof parsed === "object") {
+      return { ...defaultMalaysiaWealth(), ...parsed };
+    }
+  } catch {
+    // Ignore corrupt JSON
+  }
+  return defaultMalaysiaWealth();
+}
+
+export function saveMalaysiaWealth(state: MalaysiaWealthState) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(MALAYSIA_WEALTH_KEY, JSON.stringify(state));
+}
 
 /** Local avatar fallback ({ emoji, url }) for local-only mode. */
 export function loadAvatar(): { emoji: string | null; url: string | null } {
@@ -69,6 +123,8 @@ export function clearAllLocalData() {
     RECURRING_KEY,
     USER_NAME_KEY,
     AVATAR_KEY,
+    CUSTOM_CATEGORIES_KEY,
+    MALAYSIA_WEALTH_KEY,
     "wealthos_sync_user_id",
   ]) {
     localStorage.removeItem(key);
@@ -88,13 +144,9 @@ function loadCollection<T>(key: string, fallback: T[]): T[] {
 
   try {
     const parsed = JSON.parse(saved);
-
-    // An empty saved array is a real choice (e.g. all accounts
-    // deleted) — return it instead of replacing it with the fallback.
     if (Array.isArray(parsed)) {
       return parsed as T[];
     }
-
     return fallback;
   } catch {
     return fallback;
@@ -103,7 +155,6 @@ function loadCollection<T>(key: string, fallback: T[]): T[] {
 
 function saveCollection<T>(key: string, items: T[]) {
   if (typeof window === "undefined") return;
-
   localStorage.setItem(key, JSON.stringify(items));
 }
 
@@ -174,8 +225,12 @@ export function saveGoals(goals: Goal[]) {
 /**
  * Apply one transaction to account balances.
  * `direction` 1 applies it, -1 reverses it (for edits/deletes).
- * Transfer moves money from `accountId` to `toAccountId` when set;
- * without a destination it only leaves the source account.
+ *
+ * Credit Card semantics:
+ * - Balance represents amount OWED on the card.
+ * - Expense on a Credit Card INCREASES owed balance (+delta).
+ * - Income/Refund to a Credit Card DECREASES owed balance (-delta).
+ * - Transfer INTO a Credit Card (paying off the card) DECREASES owed balance (-delta).
  */
 export function applyTransactionEffect(
   accounts: Account[],
@@ -185,24 +240,42 @@ export function applyTransactionEffect(
   const delta = direction * transaction.amount;
 
   return accounts.map((account) => {
+    const isCard = account.accountType === "Credit Card";
+
     if (transaction.type === "Income" && account.id === transaction.accountId) {
-      return { ...account, balance: account.balance + delta };
+      return {
+        ...account,
+        balance: isCard
+          ? Math.max(0, account.balance - delta)
+          : account.balance + delta,
+      };
     }
 
     if (transaction.type === "Expense" && account.id === transaction.accountId) {
-      return { ...account, balance: account.balance - delta };
+      return {
+        ...account,
+        balance: isCard ? account.balance + delta : account.balance - delta,
+      };
     }
 
     if (transaction.type === "Transfer") {
       if (account.id === transaction.accountId) {
-        return { ...account, balance: account.balance - delta };
+        return {
+          ...account,
+          balance: isCard ? account.balance + delta : account.balance - delta,
+        };
       }
 
       if (
         transaction.toAccountId &&
         account.id === transaction.toAccountId
       ) {
-        return { ...account, balance: account.balance + delta };
+        return {
+          ...account,
+          balance: isCard
+            ? Math.max(0, account.balance - delta)
+            : account.balance + delta,
+        };
       }
     }
 

@@ -7,7 +7,7 @@ export default function DocumentsPage() {
   return (
     <AppShell>
       <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-10">
-        <h1 className="text-3xl font-bold sm:text-5xl">📄 Documents</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Documents</h1>
 
         <p className="mt-3 text-neutral-400">
           Upload statements, salary slips and financial documents.

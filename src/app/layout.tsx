@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AppPreferencesProvider } from "../context/AppPreferencesContext";
+import PinLockOverlay from "../components/PinLockOverlay";
+import QuickAddModal from "../components/QuickAddModal";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,15 +18,16 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "WealthOS — Personal AI Financial Operating System",
   description:
-    "Harindren WealthOS: track all your money in one place, understand spending, monitor investments and loans, and get AI financial insights.",
+    "WealthOS: track all your money in one place, understand spending, manage bills, monitor investments and loans, and get smart financial insights.",
   manifest: "/manifest.webmanifest",
+  applicationName: "WealthOS",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#000000",
+  themeColor: "#050507",
 };
 
 export default function RootLayout({
@@ -36,7 +40,13 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-black text-white">{children}</body>
+      <body className="min-h-full bg-[#050507] text-white">
+        <AppPreferencesProvider>
+          {children}
+          <QuickAddModal />
+          <PinLockOverlay />
+        </AppPreferencesProvider>
+      </body>
     </html>
   );
 }

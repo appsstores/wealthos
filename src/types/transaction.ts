@@ -1,3 +1,5 @@
+import type { TaxReliefCategory } from "./malaysia";
+
 export type TransactionType =
   | "Income"
   | "Expense"
@@ -20,4 +22,7 @@ export interface Transaction {
   note: string;
 
   date: string;
+
+  /** Optional Malaysian LHDN Personal Tax Relief bucket. */
+  taxReliefTag?: TaxReliefCategory;
 }

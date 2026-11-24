@@ -179,7 +179,7 @@ export default function BillsPage() {
       <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-10">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-3xl font-bold sm:text-5xl">🧾 Bills</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Bills</h1>
             <p className="mt-3 text-neutral-400">
               Recurring bills, due dates and mark-paid. Paying a bill records
               the expense and deducts it from the linked account.

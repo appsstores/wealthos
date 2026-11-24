@@ -1,1 +1,21 @@
-{"background_color":"#000000","description":"Harindren WealthOS — Personal AI Financial Operating System","display":"standalone","icons":[{"sizes":"48x48","src":"/favicon.ico","type":"image/x-icon"}],"name":"WealthOS","short_name":"WealthOS","start_url":"/","theme_color":"#000000"}
+{
+  "name": "WealthOS",
+  "short_name": "WealthOS",
+  "description": "WealthOS — Your money, in one place. Personal AI Financial Operating System.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050507",
+  "theme_color": "#050507",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/wealthos-icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
