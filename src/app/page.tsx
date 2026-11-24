@@ -84,7 +84,7 @@ function SyncPill({
 
 export default function Home() {
   const finance = useFinance();
-  const { currency, setCurrency } = useAppPreferences();
+  const { currency, setCurrency, isPro } = useAppPreferences();
   const { auth, syncStatus, syncError, syncConflict, resolveSyncConflict } =
     finance;
   const [userName, setUserName] = useState<string | null>(null);
@@ -162,7 +162,7 @@ export default function Home() {
               htmlFor="onboarding-currency"
               className="mt-4 block text-sm font-medium text-neutral-300"
             >
-              Primary currency
+              Primary currency {!isPro && "(MYR on Free · 11 currencies on Pro)"}
             </label>
             <select
               id="onboarding-currency"
@@ -171,8 +171,13 @@ export default function Home() {
               className="mt-2 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3 text-white focus:border-emerald-500 focus:outline-none"
             >
               {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
+                <option
+                  key={c.code}
+                  value={c.code}
+                  disabled={!isPro && c.code !== "MYR"}
+                >
                   {c.label}
+                  {!isPro && c.code !== "MYR" ? " (Pro)" : ""}
                 </option>
               ))}
             </select>

@@ -92,8 +92,19 @@ export type SyncStatus =
 export function useFinance() {
   const auth: UseAuth = useAuth();
   // Subscribe so every page using useFinance re-renders immediately when
-  // Currency or Privacy Mode (hide balances) toggles.
-  useAppPreferences();
+  // Currency, Privacy Mode, or Pro entitlement changes.
+  const { isPro, setCloudProStatus } = useAppPreferences();
+
+  // Developer owner account automatically receives Pro while signed in;
+  // signing out returns cleanly to Free mode for testing.
+  useEffect(() => {
+    const email = auth.user?.email?.toLowerCase();
+    if (email === "appsstores2020@gmail.com") {
+      setCloudProStatus(true);
+    } else if (!auth.user) {
+      setCloudProStatus(false);
+    }
+  }, [auth.user, setCloudProStatus]);
   const [accounts, setAccounts] = useCollection(loadAccounts, saveAccounts);
   const [transactions, setTransactions] = useCollection(
     loadTransactions,
@@ -171,8 +182,13 @@ export function useFinance() {
       budgets,
       goals,
       recurring,
+      isPro,
+      proSource:
+        typeof window !== "undefined"
+          ? localStorage.getItem("wealthos_pro_source")
+          : null,
     };
-  }, [auth.displayName, accounts, transactions, bills, investments, loans, budgets, goals, recurring]);
+  }, [auth.displayName, accounts, transactions, bills, investments, loans, budgets, goals, recurring, isPro]);
 
   const applyCloudData = useCallback((cloud: CloudData) => {
     setAccounts(cloud.accounts);
@@ -183,6 +199,7 @@ export function useFinance() {
     setBudgets(cloud.budgets);
     setGoals(cloud.goals);
     setRecurring(cloud.recurring);
+    if (cloud.isPro) setCloudProStatus(true);
     if (cloud.displayName) saveUserName(cloud.displayName);
     lastSyncedJsonRef.current = JSON.stringify(cloud);
   }, [
@@ -194,6 +211,7 @@ export function useFinance() {
     setBudgets,
     setGoals,
     setRecurring,
+    setCloudProStatus,
   ]);
 
   // ---- Initial sync: runs once per sign-in, after collections load -----

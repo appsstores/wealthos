@@ -17,6 +17,8 @@
 create table if not exists public.user_data (
   user_id uuid primary key references auth.users (id) on delete cascade,
   data jsonb not null default '{}'::jsonb,
+  is_pro boolean not null default false,
+  pro_source text,
   updated_at timestamptz not null default now()
 );
 

@@ -22,34 +22,34 @@ import {
 } from "../../lib/nativeBridge";
 
 const FREE_FEATURES = [
-  "Unlimited manual income, expense & transfer logging",
-  "3-second Quick Log button from any screen",
-  "Smart Dashboard with Safe-to-Spend daily meter",
-  "Accounts, Bills, Portfolio, Budgets & Goals",
-  "Privacy Mode (1-tap hide balances) & 4-digit PIN Lock",
+  "Unlimited manual logging in Malaysian Ringgit (MYR / RM)",
+  "Last 1 month (30 days) of active transactions & current month Calendar",
+  "3-second Quick Log, natural-language parse & Receipt OCR",
+  "Accounts, Credit Cards, Bills, Portfolio, Budgets, Goals & MY Tax Hub",
+  "Privacy Mode (1-tap hide balances), PIN & Fingerprint/Face Lock",
   "Zero ads, zero ad trackers — forever",
 ];
 
 const PRO_FEATURES = [
   {
-    icon: Cloud,
-    title: "Cross-Device Cloud Sync",
-    desc: "Sync seamlessly across Android, Windows desktop & Web.",
+    icon: Sparkles,
+    title: "Atlas AI Assistant (Full Access)",
+    desc: "Conversational AI chat, automated insights, smart budget suggestions & purchase affordability checks.",
   },
   {
-    icon: Sparkles,
-    title: "Atlas AI Pro & Smart Imports",
-    desc: "Deep spending analysis, affordability checks & PDF/CSV statement import.",
+    icon: Cloud,
+    title: "Unlimited Multi-Month History & Forecasts",
+    desc: "Access full history beyond 1 month, browse any Calendar month, 6-month Cashflow & 6M/12M Net Worth Forecasts.",
   },
   {
     icon: Globe,
-    title: "Multi-Currency & Global Wallets",
-    desc: "Switch across 11+ currencies (MYR, USD, SGD, GBP, EUR & more).",
+    title: "Multi-Currency (11 Currencies)",
+    desc: "Go beyond MYR — switch seamlessly to USD, SGD, GBP, EUR, AUD, IDR, THB, PHP, INR & JPY.",
   },
   {
     icon: HardDriveDownload,
-    title: "Full Vault Backup & Unlimited History",
-    desc: "One-click JSON vault backups, CSV exports & unlimited accounts.",
+    title: "Full Financial Reports & Vault Backup",
+    desc: "Export full financial CSV reports, transaction CSVs, and complete JSON vault backups & restores.",
   },
 ];
 

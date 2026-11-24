@@ -41,6 +41,8 @@ export interface CloudData {
   budgets: Budget[];
   goals: Goal[];
   recurring: RecurringTransaction[];
+  isPro?: boolean;
+  proSource?: string | null;
 }
 
 export function emptyCloudData(): CloudData {
@@ -92,6 +94,8 @@ function rowToCloudData(row: Record<string, unknown>): CloudData {
     budgets: asArray<Budget>(data.budgets),
     goals: asArray<Goal>(data.goals),
     recurring: asArray<RecurringTransaction>(data.recurring),
+    isPro: data.is_pro === true,
+    proSource: typeof data.pro_source === "string" ? data.pro_source : null,
   };
 }
 
@@ -134,6 +138,8 @@ export async function pushCloudData(
         budgets: data.budgets,
         goals: data.goals,
         recurring: data.recurring,
+        is_pro: Boolean(data.isPro),
+        pro_source: data.proSource ?? null,
       },
       updated_at: new Date().toISOString(),
     },

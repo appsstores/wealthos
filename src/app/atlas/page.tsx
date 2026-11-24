@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { Sparkles, Send, Check, ShieldCheck } from "lucide-react";
 import AppShell from "../../components/AppShell";
+import ProLockCard from "../../components/ProLockCard";
+import { useAppPreferences } from "../../context/AppPreferencesContext";
 import { useFinance } from "../../hooks/useFinance";
 import { calculateFinancialHealth, formatRM } from "../../lib/finance";
 import {
@@ -47,6 +49,7 @@ interface ChatMsg {
 
 export default function AtlasPage() {
   const finance = useFinance();
+  const { isPro } = useAppPreferences();
   const [applied, setApplied] = useState<string[]>([]);
   const [amount, setAmount] = useState("");
   const [verdict, setVerdict] = useState<Affordability | null>(null);
@@ -158,6 +161,19 @@ export default function AtlasPage() {
     const value = Number(amount);
     if (isNaN(value) || value <= 0) return;
     setVerdict(checkAffordability(value, snapshot));
+  }
+
+  if (!isPro) {
+    return (
+      <AppShell>
+        <div className="mx-auto w-full max-w-4xl p-4 sm:p-6 lg:p-10">
+          <ProLockCard
+            title="Atlas AI is a WealthOS Pro Feature"
+            description="Chat with Atlas AI about your real money, log expenses in plain English, get live spending insights, smart budget suggestions, and purchase affordability checks."
+          />
+        </div>
+      </AppShell>
+    );
   }
 
   return (

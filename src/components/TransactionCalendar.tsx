@@ -22,10 +22,11 @@ export default function TransactionCalendar({
   accounts: Account[];
   onEdit: (id: string) => void;
 }) {
-  const { formatAmount, privacyMode } = useAppPreferences();
+  const { formatAmount, privacyMode, isPro } = useAppPreferences();
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth()); // 0-indexed
+  const [proPrompt, setProPrompt] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string>(
     `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`
   );
@@ -64,6 +65,11 @@ export default function TransactionCalendar({
   });
 
   function prevMonth() {
+    if (!isPro) {
+      setProPrompt(true);
+      return;
+    }
+    setProPrompt(false);
     if (month === 0) {
       setYear((y) => y - 1);
       setMonth(11);
@@ -73,6 +79,11 @@ export default function TransactionCalendar({
   }
 
   function nextMonth() {
+    if (!isPro) {
+      setProPrompt(true);
+      return;
+    }
+    setProPrompt(false);
     if (month === 11) {
       setYear((y) => y + 1);
       setMonth(0);
@@ -116,6 +127,16 @@ export default function TransactionCalendar({
             <ChevronRight className="h-5 w-5" />
           </button>
         </div>
+
+        {proPrompt && !isPro && (
+          <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-950/30 px-3.5 py-2 text-center text-xs text-amber-200">
+            Free plan shows the current month only. Unlock{" "}
+            <a href="/pro" className="font-bold underline">
+              WealthOS Pro
+            </a>{" "}
+            to browse past &amp; future calendar months.
+          </p>
+        )}
 
         <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-neutral-800/80 bg-neutral-900/50 p-3 text-center">
           <div>

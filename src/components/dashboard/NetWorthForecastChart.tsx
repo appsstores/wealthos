@@ -11,6 +11,7 @@ import {
   Tooltip,
 } from "recharts";
 import { TrendingUp } from "lucide-react";
+import ProLockCard from "../ProLockCard";
 import {
   netWorth,
   netWorthHistoryAndForecast,
@@ -26,7 +27,7 @@ export default function NetWorthForecastChart({
 }: {
   finance: ReturnType<typeof useFinance>;
 }) {
-  const { formatAmount, privacyMode, currencySymbol } = useAppPreferences();
+  const { formatAmount, privacyMode, currencySymbol, isPro } = useAppPreferences();
   const [extraSavings, setExtraSavings] = useState(0);
   const [horizonMonths, setHorizonMonths] = useState<6 | 12>(12);
 
@@ -52,6 +53,32 @@ export default function NetWorthForecastChart({
     horizonMonths,
     extraSavings,
   ]);
+
+  if (!isPro) {
+    return (
+      <div className="flex flex-col justify-between rounded-2xl border border-neutral-800/90 bg-neutral-950 p-5 sm:p-6">
+        <div>
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-cyan-400" />
+            <h2 className="text-lg font-bold sm:text-xl">
+              Net Worth History &amp; 12-Month Forecast
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-neutral-400 sm:text-sm">
+            Multi-month wealth history and 6M / 12M savings forecasts are part
+            of WealthOS Pro.
+          </p>
+        </div>
+        <div className="mt-5">
+          <ProLockCard
+            compact
+            title="Unlock 6M & 12M Net Worth Projections"
+            description="See how your net worth grows over time and simulate extra monthly savings."
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl border border-neutral-800/90 bg-neutral-950 p-5 sm:p-6">

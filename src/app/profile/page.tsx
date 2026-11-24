@@ -41,8 +41,9 @@ import {
   saveTransactions,
   saveUserName,
 } from "../../lib/storage";
-import { downloadTextFile } from "../../lib/export";
+import { downloadTextFile, transactionsToCsv } from "../../lib/export";
 import { DATA_UPDATED_EVENT } from "../../components/QuickAddModal";
+import ProLockCard from "../../components/ProLockCard";
 
 const EMOJIS = [
   "😀", "😎", "🤓", "😊", "🥳", "😴", "🚀", "💰",
@@ -137,7 +138,52 @@ export default function ProfilePage() {
     setPinMsg("4-digit PIN lock enabled.");
   }
 
+  function exportFullReportCsv() {
+    if (!isPro) {
+      router.push("/pro");
+      return;
+    }
+    const accounts = loadAccounts();
+    const transactions = loadTransactions();
+    const bills = loadBills();
+    const investments = loadInvestments();
+    const loans = loadLoans();
+    const stamp = new Date().toISOString().split("T")[0];
+
+    const sections = [
+      "=== WEALTHOS FULL FINANCIAL REPORT ===",
+      `Exported,${stamp}`,
+      `Currency,${currency}`,
+      "",
+      "=== ACCOUNTS ===",
+      "Bank,Type,Balance",
+      ...accounts.map((a) => `"${a.bank}","${a.accountType}",${a.balance.toFixed(2)}`),
+      "",
+      "=== INVESTMENTS ===",
+      "Name,Type,Invested,Current Value",
+      ...investments.map((i) => `"${i.name}","${i.type}",${i.invested.toFixed(2)},${i.currentValue.toFixed(2)}`),
+      "",
+      "=== LOANS ===",
+      "Name,Type,Balance,Monthly Payment,Rate %",
+      ...loans.map((l) => `"${l.name}","${l.type}",${l.balance.toFixed(2)},${l.monthlyPayment.toFixed(2)},${l.interestRate}`),
+      "",
+      "=== BILLS ===",
+      "Name,Category,Amount,Due Day",
+      ...bills.map((b) => `"${b.name}","${b.category}",${b.amount.toFixed(2)},${b.dueDay}`),
+      "",
+      "=== TRANSACTIONS ===",
+      transactionsToCsv(transactions, accounts),
+    ].join("\r\n");
+
+    downloadTextFile(`wealthos-full-report-${stamp}.csv`, sections);
+    setBackupMsg("Full financial report (.csv) exported.");
+  }
+
   function exportFullBackup() {
+    if (!isPro) {
+      router.push("/pro");
+      return;
+    }
     const payload = {
       app: "WealthOS",
       version: 1,
@@ -362,20 +408,37 @@ export default function ProfilePage() {
               htmlFor="currency-select"
               className="block text-sm font-medium text-neutral-300"
             >
-              Display currency
+              Display currency {!isPro && "(Ringgit Malaysia only on Free)"}
             </label>
             <select
               id="currency-select"
               value={currency}
-              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+              onChange={(e) => {
+                const next = e.target.value as CurrencyCode;
+                if (!isPro && next !== "MYR") {
+                  router.push("/pro");
+                  return;
+                }
+                setCurrency(next);
+              }}
               className="mt-2 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
             >
               {CURRENCIES.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.label}
+                  {!isPro && c.code !== "MYR" ? " — Pro" : ""}
                 </option>
               ))}
             </select>
+            {!isPro && (
+              <p className="mt-1.5 text-xs text-amber-300/90">
+                Free accounts use Malaysian Ringgit (RM).{" "}
+                <Link href="/pro" className="font-semibold underline">
+                  Unlock Pro
+                </Link>{" "}
+                for 11 global currencies.
+              </p>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
@@ -463,46 +526,64 @@ export default function ProfilePage() {
           {pinMsg && <p className="mt-2 text-xs text-emerald-300">{pinMsg}</p>}
         </section>
 
-        {/* Full JSON Vault Backup & Restore */}
+        {/* Full Report Export & JSON Vault Backup (Pro) */}
         <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-sky-400" />
-            <h2 className="font-bold">Data Backup &amp; Restore</h2>
+            <h2 className="font-bold">Full Report &amp; Vault Backup</h2>
           </div>
           <p className="mt-1 text-sm text-neutral-400">
-            Export your entire WealthOS vault (accounts, transactions, bills,
-            portfolio, budgets &amp; goals) as JSON, or restore from a backup
-            file anytime.
+            Export a full financial report (accounts, net worth, investments,
+            loans, bills &amp; transactions) or back up and restore your entire
+            WealthOS vault.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              onClick={exportFullBackup}
-              className="inline-flex items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
-            >
-              <Download className="h-4 w-4" />
-              Export Vault (.json)
-            </button>
-            <button
-              type="button"
-              onClick={() => restoreRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
-            >
-              <Upload className="h-4 w-4" />
-              Restore Backup
-            </button>
-            <input
-              ref={restoreRef}
-              type="file"
-              accept="application/json,.json"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void restoreFullBackup(file);
-                e.target.value = "";
-              }}
-            />
-          </div>
+          {isPro ? (
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={exportFullReportCsv}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
+              >
+                <Download className="h-4 w-4" />
+                Export Full Report (.csv)
+              </button>
+              <button
+                type="button"
+                onClick={exportFullBackup}
+                className="inline-flex items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
+              >
+                <Download className="h-4 w-4" />
+                Export Vault (.json)
+              </button>
+              <button
+                type="button"
+                onClick={() => restoreRef.current?.click()}
+                className="inline-flex items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
+              >
+                <Upload className="h-4 w-4" />
+                Restore Backup
+              </button>
+              <input
+                ref={restoreRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void restoreFullBackup(file);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+          ) : (
+            <div className="mt-4">
+              <ProLockCard
+                compact
+                title="Full Report & Vault Export is Pro"
+                description="Unlock WealthOS Pro (one-time) to export full CSV financial reports and JSON vault backups."
+              />
+            </div>
+          )}
           {backupMsg && (
             <p className="mt-2 text-xs text-sky-300">{backupMsg}</p>
           )}

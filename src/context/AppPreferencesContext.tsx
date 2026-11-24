@@ -64,6 +64,7 @@ export interface AppPreferencesContextValue {
   // One-Time Lifetime Pro Unlock
   isPro: boolean;
   unlockProLifetime: (source?: string) => void;
+  setCloudProStatus: (active: boolean) => void;
   // Connectivity status
   isOnline: boolean;
 }
@@ -78,8 +79,13 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   const [pinHash, setPinHash] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
-  const [isPro, setIsPro] = useState(false);
+  const [localPro, setLocalPro] = useState(false);
+  const [cloudPro, setCloudPro] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
+
+  const isPro = localPro || cloudPro;
+  // Non-Pro users are restricted to Malaysian Ringgit (MYR).
+  const effectiveCurrency: CurrencyCode = isPro ? currency : "MYR";
 
   useEffect(() => {
     const savedCurrency = loadCurrencyCode();
@@ -87,14 +93,17 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
     const savedPin = localStorage.getItem(PIN_HASH_KEY);
     const savedPro = localStorage.getItem(PRO_UNLOCKED_KEY) === "true";
 
-    setActiveFormatOptions({ currency: savedCurrency, hidden: savedPrivacy });
+    setActiveFormatOptions({
+      currency: savedPro ? savedCurrency : "MYR",
+      hidden: savedPrivacy,
+    });
     /* eslint-disable react-hooks/set-state-in-effect -- Hydrating client
        preferences from localStorage after SSR mount. */
     setCurrencyState(savedCurrency);
     setPrivacyModeState(savedPrivacy);
     setPinHash(savedPin);
     setLocked(Boolean(savedPin));
-    setIsPro(savedPro);
+    setLocalPro(savedPro);
     setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
     /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -132,11 +141,15 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const setCurrency = useCallback((code: CurrencyCode) => {
-    saveCurrencyCode(code);
-    setActiveFormatOptions({ currency: code });
-    setCurrencyState(code);
-  }, []);
+  const setCurrency = useCallback(
+    (code: CurrencyCode) => {
+      if (!isPro && code !== "MYR") return;
+      saveCurrencyCode(code);
+      setActiveFormatOptions({ currency: code });
+      setCurrencyState(code);
+    },
+    [isPro]
+  );
 
   const setPrivacyMode = useCallback((enabled: boolean) => {
     savePrivacyMode(enabled);
@@ -154,8 +167,8 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const formatAmount = useCallback(
-    (amount: number) => formatMoney(amount, currency, privacyMode),
-    [currency, privacyMode]
+    (amount: number) => formatMoney(amount, effectiveCurrency, privacyMode),
+    [effectiveCurrency, privacyMode]
   );
 
   const setPin = useCallback(async (pin: string) => {
@@ -201,14 +214,24 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   const unlockProLifetime = useCallback((source = "lifetime") => {
     localStorage.setItem(PRO_UNLOCKED_KEY, "true");
     localStorage.setItem("wealthos_pro_source", source);
-    setIsPro(true);
+    setLocalPro(true);
   }, []);
 
-  const currencySymbol = getCurrencyConfig(currency).symbol;
+  const setCloudProStatus = useCallback(
+    (active: boolean) => {
+      setCloudPro(active);
+      setActiveFormatOptions({
+        currency: active || localPro ? currency : "MYR",
+      });
+    },
+    [currency, localPro]
+  );
+
+  const currencySymbol = getCurrencyConfig(effectiveCurrency).symbol;
 
   const value = useMemo<AppPreferencesContextValue>(
     () => ({
-      currency,
+      currency: effectiveCurrency,
       currencySymbol,
       setCurrency,
       privacyMode,
@@ -227,10 +250,11 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
       closeQuickAdd,
       isPro,
       unlockProLifetime,
+      setCloudProStatus,
       isOnline,
     }),
     [
-      currency,
+      effectiveCurrency,
       currencySymbol,
       setCurrency,
       privacyMode,
@@ -249,6 +273,7 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
       closeQuickAdd,
       isPro,
       unlockProLifetime,
+      setCloudProStatus,
       isOnline,
     ]
   );

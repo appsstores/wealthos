@@ -2,9 +2,12 @@
 
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { CalendarDays, List } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CalendarDays, List, Lock } from "lucide-react";
 import AppShell from "../../components/AppShell";
+import ProLockCard from "../../components/ProLockCard";
 import TransactionCalendar from "../../components/TransactionCalendar";
+import { useAppPreferences } from "../../context/AppPreferencesContext";
 import TransactionSummaryCard from "../../components/TransactionSummaryCard";
 import TransactionCard from "../../components/TransactionCard";
 import AddTransactionModal from "../../components/AddTransactionModal";
@@ -28,6 +31,8 @@ const StatementImport = dynamic(
 type SortOption = "newest" | "oldest" | "highest" | "lowest";
 
 export default function TransactionsPage() {
+  const router = useRouter();
+  const { isPro } = useAppPreferences();
   const {
     accounts,
     transactions,
@@ -87,6 +92,10 @@ export default function TransactionsPage() {
   }
 
   function exportCsv() {
+    if (!isPro) {
+      router.push("/pro");
+      return;
+    }
     const stamp = new Date().toISOString().split("T")[0];
     downloadTextFile(
       `wealthos-transactions-${stamp}.csv`,
@@ -94,8 +103,26 @@ export default function TransactionsPage() {
     );
   }
 
+  // Non-Pro users can view the last 30 days (1 month); older entries stay safely archived.
+  const freeCutoffDate = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return d.toISOString().split("T")[0];
+  }, []);
+
+  const { visibleTransactions, hiddenOlderCount } = useMemo(() => {
+    if (isPro) {
+      return { visibleTransactions: transactions, hiddenOlderCount: 0 };
+    }
+    const recent = transactions.filter((t) => t.date >= freeCutoffDate);
+    return {
+      visibleTransactions: recent,
+      hiddenOlderCount: transactions.length - recent.length,
+    };
+  }, [transactions, isPro, freeCutoffDate]);
+
   const filteredTransactions = useMemo(() => {
-    let list = [...transactions];
+    let list = [...visibleTransactions];
     if (typeFilter !== "All") {
       list = list.filter((t) => t.type === typeFilter);
     }
@@ -127,7 +154,7 @@ export default function TransactionsPage() {
         list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }
     return list;
-  }, [transactions, search, typeFilter, dateFrom, dateTo, sortBy]);
+  }, [visibleTransactions, search, typeFilter, dateFrom, dateTo, sortBy]);
 
   const summary = useMemo(() => {
     const income = filteredTransactions
@@ -192,8 +219,9 @@ export default function TransactionsPage() {
             </button>
             <button
               onClick={exportCsv}
-              className="min-h-[44px] rounded-xl bg-neutral-800 px-4 py-2.5 text-sm font-semibold hover:bg-neutral-700"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-neutral-800 px-4 py-2.5 text-sm font-semibold hover:bg-neutral-700"
             >
+              {!isPro && <Lock className="h-3.5 w-3.5 text-amber-400" />}
               Export CSV
             </button>
             <button
@@ -208,10 +236,24 @@ export default function TransactionsPage() {
           </div>
         </div>
 
+        {!isPro && (
+          <div className="mt-5">
+            <ProLockCard
+              compact
+              title={
+                hiddenOlderCount > 0
+                  ? `${hiddenOlderCount} older transaction${hiddenOlderCount === 1 ? "" : "s"} archived safely`
+                  : "Free plan includes the last 1 month (30 days) of history"
+              }
+              description="Upgrade to WealthOS Pro (one-time) for unlimited multi-month history, past calendar archives, and full CSV/report exports."
+            />
+          </div>
+        )}
+
         {viewMode === "calendar" && (
           <div className="mt-6">
             <TransactionCalendar
-              transactions={transactions}
+              transactions={visibleTransactions}
               accounts={accounts}
               onEdit={editTransaction}
             />
