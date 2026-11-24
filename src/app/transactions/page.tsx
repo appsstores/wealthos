@@ -1,24 +1,49 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import AppShell from "../../components/AppShell";
 import TransactionSummaryCard from "../../components/TransactionSummaryCard";
 import TransactionCard from "../../components/TransactionCard";
 import AddTransactionModal from "../../components/AddTransactionModal";
 import DeleteTransactionModal from "../../components/DeleteTransactionModal";
+import AddRecurringModal from "../../components/AddRecurringModal";
+import ConfirmDeleteModal from "../../components/ConfirmDeleteModal";
 import { useFinance } from "../../hooks/useFinance";
 import { formatRM } from "../../lib/finance";
+import { frequencyLabel } from "../../lib/recurring";
+import { downloadTextFile, transactionsToCsv } from "../../lib/export";
 import { Transaction, TransactionType } from "../../types/transaction";
+import { RecurringTransaction } from "../../types/recurring";
+
+// Statement import reads files in the browser only (pdf.js), so it is
+// loaded on demand with no server rendering — see the lazy-loading guide.
+const StatementImport = dynamic(
+  () => import("../../components/StatementImport"),
+  { ssr: false }
+);
 
 type SortOption = "newest" | "oldest" | "highest" | "lowest";
 
 export default function TransactionsPage() {
-  const { accounts, transactions, addTransaction, updateTransaction, deleteTransaction } =
-    useFinance();
+  const {
+    accounts,
+    transactions,
+    recurring,
+    setRecurring,
+    postRecurringNow,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+  } = useFinance();
 
   const [openModal, setOpenModal] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null);
+  const [recurringModal, setRecurringModal] = useState(false);
+  const [editingRecurring, setEditingRecurring] = useState<RecurringTransaction | null>(null);
+  const [deletingRecurring, setDeletingRecurring] = useState<RecurringTransaction | null>(null);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<TransactionType | "All">("All");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
@@ -39,6 +64,29 @@ export default function TransactionsPage() {
   function handleSave(next: Transaction, previous: Transaction | null) {
     if (previous) updateTransaction(previous, next);
     else addTransaction(next);
+  }
+
+  function saveRecurring(next: RecurringTransaction) {
+    setRecurring((prev) => {
+      const exists = prev.some((r) => r.id === next.id);
+      return exists
+        ? prev.map((r) => (r.id === next.id ? next : r))
+        : [...prev, next];
+    });
+  }
+
+  function handleImport(next: Transaction[]) {
+    // Rows come in statement order (oldest first); addTransaction
+    // prepends, so the newest ends up first in the list.
+    next.forEach((t) => addTransaction(t));
+  }
+
+  function exportCsv() {
+    const stamp = new Date().toISOString().split("T")[0];
+    downloadTextFile(
+      `wealthos-transactions-${stamp}.csv`,
+      transactionsToCsv(transactions, accounts)
+    );
   }
 
   const filteredTransactions = useMemo(() => {
@@ -98,15 +146,29 @@ export default function TransactionsPage() {
               Track every income, expense and transfer. Balances update automatically.
             </p>
           </div>
-          <button
-            onClick={() => {
-              setEditingTransaction(null);
-              setOpenModal(true);
-            }}
-            className="min-h-[48px] shrink-0 rounded-xl bg-green-600 px-5 py-3 font-semibold hover:bg-green-500"
-          >
-            + Add Transaction
-          </button>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <button
+              onClick={() => setImportOpen(true)}
+              className="min-h-[48px] rounded-xl bg-neutral-800 px-5 py-3 font-semibold hover:bg-neutral-700"
+            >
+              ⇪ Import Statement
+            </button>
+            <button
+              onClick={exportCsv}
+              className="min-h-[48px] rounded-xl bg-neutral-800 px-5 py-3 font-semibold hover:bg-neutral-700"
+            >
+              ↓ Export CSV
+            </button>
+            <button
+              onClick={() => {
+                setEditingTransaction(null);
+                setOpenModal(true);
+              }}
+              className="min-h-[48px] rounded-xl bg-green-600 px-5 py-3 font-semibold hover:bg-green-500"
+            >
+              + Add Transaction
+            </button>
+          </div>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -146,6 +208,94 @@ export default function TransactionsPage() {
         </div>
 
         <div className="mt-6 lg:mt-10">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold sm:text-3xl">🔁 Recurring</h2>
+              <p className="mt-1 text-sm text-neutral-400">
+                Salary, rent, subscriptions — posted automatically on the due date.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                setEditingRecurring(null);
+                setRecurringModal(true);
+              }}
+              className="min-h-[48px] shrink-0 rounded-xl bg-neutral-800 px-5 py-3 font-semibold hover:bg-neutral-700"
+            >
+              + Add Recurring
+            </button>
+          </div>
+          <div className="mt-4 space-y-4">
+            {recurring.length === 0 && (
+              <p className="rounded-2xl border border-dashed border-neutral-700 p-8 text-center text-neutral-400">
+                No recurring transactions yet.
+              </p>
+            )}
+            {recurring.map((rule) => (
+              <div
+                key={rule.id}
+                className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="break-words text-xl font-bold">
+                      {rule.category}
+                      {rule.note ? ` · ${rule.note}` : ""}
+                    </h3>
+                    <p className="mt-1 text-sm text-neutral-400">
+                      {rule.type} · {formatRM(rule.amount)} ·{" "}
+                      {frequencyLabel(rule.frequency)} · next due{" "}
+                      {rule.nextDueDate}
+                      {rule.active ? "" : " · paused"}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                      rule.type === "Income"
+                        ? "bg-green-500/20 text-green-400"
+                        : "bg-red-500/20 text-red-400"
+                    }`}
+                  >
+                    {rule.type}
+                  </span>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <button
+                    onClick={() => postRecurringNow(rule)}
+                    className="min-h-[44px] rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold hover:bg-green-500"
+                  >
+                    Post now
+                  </button>
+                  <button
+                    onClick={() =>
+                      saveRecurring({ ...rule, active: !rule.active })
+                    }
+                    className="min-h-[44px] rounded-xl bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700"
+                  >
+                    {rule.active ? "Pause" : "Resume"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setEditingRecurring(rule);
+                      setRecurringModal(true);
+                    }}
+                    className="min-h-[44px] rounded-xl bg-neutral-800 px-4 py-2 text-sm font-semibold hover:bg-neutral-700"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => setDeletingRecurring(rule)}
+                    className="min-h-[44px] rounded-xl bg-red-600/20 px-4 py-2 text-sm font-semibold text-red-400 hover:bg-red-600/30"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-6 lg:mt-10">
           <h2 className="mb-5 text-2xl font-bold sm:text-3xl">Recent Transactions</h2>
           {filteredTransactions.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-neutral-700 p-12 text-center text-neutral-400">
@@ -179,6 +329,14 @@ export default function TransactionsPage() {
         </div>
       </div>
 
+      <StatementImport
+        open={importOpen}
+        accounts={accounts}
+        transactions={transactions}
+        onImport={handleImport}
+        onClose={() => setImportOpen(false)}
+      />
+
       <AddTransactionModal
         open={openModal}
         transaction={editingTransaction}
@@ -187,6 +345,30 @@ export default function TransactionsPage() {
         onClose={() => {
           setOpenModal(false);
           setEditingTransaction(null);
+        }}
+      />
+
+      <AddRecurringModal
+        open={recurringModal}
+        rule={editingRecurring}
+        accounts={accounts}
+        onSave={saveRecurring}
+        onClose={() => {
+          setRecurringModal(false);
+          setEditingRecurring(null);
+        }}
+      />
+
+      <ConfirmDeleteModal
+        open={!!deletingRecurring}
+        accountName={deletingRecurring?.category ?? ""}
+        onCancel={() => setDeletingRecurring(null)}
+        onConfirm={() => {
+          if (!deletingRecurring) return;
+          setRecurring((prev) =>
+            prev.filter((r) => r.id !== deletingRecurring.id)
+          );
+          setDeletingRecurring(null);
         }}
       />
 
