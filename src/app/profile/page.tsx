@@ -7,6 +7,7 @@ import AppShell from "../../components/AppShell";
 import { useAuth } from "../../hooks/useAuth";
 import { getSupabase } from "../../lib/supabase";
 import {
+  clearAllLocalData,
   loadAvatar,
   loadUserName,
   saveAvatar,
@@ -36,6 +37,8 @@ export default function ProfilePage() {
   const [avatarMsg, setAvatarMsg] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteMsg, setDeleteMsg] = useState<string | null>(null);
   const [localAvatar, setLocalAvatar] = useState<{
     emoji: string | null;
     url: string | null;
@@ -344,6 +347,68 @@ export default function ProfilePage() {
         >
           Log out
         </button>
+      ) : null}
+
+      {/* Delete account — permanently removes the account, its synced
+          data and the data on this device. */}
+      {signedIn ? (
+        <section className="rounded-2xl border border-red-900 bg-red-950/30 p-5">
+          <h2 className="font-bold text-red-300">Delete my account</h2>
+          <p className="mt-1 text-sm text-neutral-400">
+            This permanently deletes your account, your synced data and the
+            data on this device. This cannot be undone.
+          </p>
+          {!confirmDelete ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="mt-3 rounded-lg border border-red-700 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-950"
+            >
+              Delete my account
+            </button>
+          ) : (
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setSaving(true);
+                  void auth.deleteAccount().then((result) => {
+                    setSaving(false);
+                    if (result.ok) {
+                      clearAllLocalData();
+                      router.push("/");
+                    } else {
+                      setDeleteMsg(
+                        result.message ?? "Could not delete your account."
+                      );
+                    }
+                  });
+                }}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+              >
+                Yes, delete everything
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="rounded-lg border border-neutral-600 px-4 py-2 text-sm font-semibold hover:bg-neutral-800"
+              >
+                Keep my account
+              </button>
+            </div>
+          )}
+          {deleteMsg ? (
+            <p className="mt-2 text-sm text-red-300">{deleteMsg}</p>
+          ) : null}
+          <p className="mt-3 text-xs text-neutral-500">
+            You can also read how your data is handled in the{" "}
+            <Link href="/privacy" className="underline hover:text-white">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </section>
       ) : null}
       </div>
     </AppShell>
