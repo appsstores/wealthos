@@ -53,6 +53,25 @@ export function saveUserName(name: string) {
   localStorage.setItem(USER_NAME_KEY, name.trim());
 }
 
+/** Remove every WealthOS key from this device (used by account deletion). */
+export function clearAllLocalData() {
+  if (typeof window === "undefined") return;
+  for (const key of [
+    ACCOUNTS_KEY,
+    TRANSACTIONS_KEY,
+    BILLS_KEY,
+    INVESTMENTS_KEY,
+    LOANS_KEY,
+    BUDGETS_KEY,
+    GOALS_KEY,
+    USER_NAME_KEY,
+    AVATAR_KEY,
+    "wealthos_sync_user_id",
+  ]) {
+    localStorage.removeItem(key);
+  }
+}
+
 function loadCollection<T>(key: string, fallback: T[]): T[] {
   if (typeof window === "undefined") {
     return fallback;
