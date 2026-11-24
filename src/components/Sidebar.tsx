@@ -51,6 +51,11 @@ export default function Sidebar() {
         <p className="pt-4 text-xs text-neutral-500">
           Harindren WealthOS · RM · Data stays on your device
         </p>
+        <p className="pt-1 text-xs text-neutral-500">
+          <Link href="/privacy" className="underline hover:text-white">
+            Privacy Policy
+          </Link>
+        </p>
       </div>
     </aside>
   );
