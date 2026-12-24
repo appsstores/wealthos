@@ -12,6 +12,7 @@ import {
   loadBudgets,
   loadGoals,
   loadInvestments,
+  loadMalaysiaWealth,
   loadLoans,
   loadRecurring,
   loadTransactions,
@@ -22,6 +23,7 @@ import {
   saveGoals,
   saveInvestments,
   saveLoans,
+  saveMalaysiaWealth,
   saveRecurring,
   saveTransactions,
   saveUserName,
@@ -187,6 +189,7 @@ export function useFinance() {
         typeof window !== "undefined"
           ? localStorage.getItem("wealthos_pro_source")
           : null,
+      malaysiaWealth: loadMalaysiaWealth(),
     };
   }, [auth.displayName, accounts, transactions, bills, investments, loans, budgets, goals, recurring, isPro]);
 
@@ -199,6 +202,10 @@ export function useFinance() {
     setBudgets(cloud.budgets);
     setGoals(cloud.goals);
     setRecurring(cloud.recurring);
+    if (cloud.malaysiaWealth) {
+      saveMalaysiaWealth(cloud.malaysiaWealth);
+      window.dispatchEvent(new CustomEvent("wealthos:data-updated"));
+    }
     if (cloud.isPro) setCloudProStatus(true);
     if (cloud.displayName) saveUserName(cloud.displayName);
     lastSyncedJsonRef.current = JSON.stringify(cloud);

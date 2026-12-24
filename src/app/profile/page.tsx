@@ -27,6 +27,7 @@ import {
   loadGoals,
   loadInvestments,
   loadLoans,
+  loadMalaysiaWealth,
   loadRecurring,
   loadTransactions,
   loadUserName,
@@ -37,6 +38,7 @@ import {
   saveGoals,
   saveInvestments,
   saveLoans,
+  saveMalaysiaWealth,
   saveRecurring,
   saveTransactions,
   saveUserName,
@@ -199,6 +201,7 @@ export default function ProfilePage() {
       budgets: loadBudgets(),
       goals: loadGoals(),
       recurring: loadRecurring(),
+      malaysiaWealth: loadMalaysiaWealth(),
     };
     const stamp = new Date().toISOString().split("T")[0];
     downloadTextFile(
@@ -226,6 +229,9 @@ export default function ProfilePage() {
       if (Array.isArray(parsed.budgets)) saveBudgets(parsed.budgets);
       if (Array.isArray(parsed.goals)) saveGoals(parsed.goals);
       if (Array.isArray(parsed.recurring)) saveRecurring(parsed.recurring);
+      if (parsed.malaysiaWealth && typeof parsed.malaysiaWealth === "object") {
+        saveMalaysiaWealth(parsed.malaysiaWealth as never);
+      }
       if (typeof parsed.displayName === "string" && parsed.displayName.trim()) {
         saveUserName(parsed.displayName);
       }
@@ -245,6 +251,7 @@ export default function ProfilePage() {
             recurring: loadRecurring(),
             isPro,
             proSource: localStorage.getItem("wealthos_pro_source"),
+            malaysiaWealth: loadMalaysiaWealth(),
           });
           saveSyncUserId(auth.user.id);
           setBackupMsg("Backup restored and synced to your account.");

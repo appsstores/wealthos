@@ -28,7 +28,10 @@ export default function MalaysiaWealthPage() {
     /* eslint-disable react-hooks/set-state-in-effect -- Hydrate MY wealth
        vault from localStorage after mount. */
     setState(loadMalaysiaWealth());
+    const refresh = () => setState(loadMalaysiaWealth());
+    window.addEventListener(DATA_UPDATED_EVENT, refresh);
     /* eslint-enable react-hooks/set-state-in-effect */
+    return () => window.removeEventListener(DATA_UPDATED_EVENT, refresh);
   }, []);
 
   function update(patch: Partial<MalaysiaWealthState>) {

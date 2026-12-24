@@ -6,6 +6,7 @@ import type { Loan } from "../types/loan";
 import type { Budget } from "../types/budget";
 import type { Goal } from "../types/goal";
 import type { RecurringTransaction } from "../types/recurring";
+import type { MalaysiaWealthState } from "../types/malaysia";
 import { getSupabase } from "./supabase";
 
 /**
@@ -43,6 +44,7 @@ export interface CloudData {
   recurring: RecurringTransaction[];
   isPro?: boolean;
   proSource?: string | null;
+  malaysiaWealth?: MalaysiaWealthState;
 }
 
 export function emptyCloudData(): CloudData {
@@ -71,7 +73,16 @@ export function cloudHasData(data: CloudData): boolean {
     data.loans.length > 0 ||
     data.budgets.length > 0 ||
     data.goals.length > 0 ||
-    data.recurring.length > 0
+    data.recurring.length > 0 ||
+    Boolean(
+      data.malaysiaWealth &&
+        (data.malaysiaWealth.epfPersaraan > 0 ||
+          data.malaysiaWealth.epfSejahtera > 0 ||
+          data.malaysiaWealth.epfFleksibel > 0 ||
+          data.malaysiaWealth.asbBalance > 0 ||
+          data.malaysiaWealth.asmBalance > 0 ||
+          data.malaysiaWealth.tabungHajiBalance > 0)
+    )
   );
 }
 
@@ -98,6 +109,9 @@ function rowToCloudData(row: Record<string, unknown>): CloudData {
     recurring: asArray<RecurringTransaction>(data.recurring),
     isPro: data.is_pro === true,
     proSource: typeof data.pro_source === "string" ? data.pro_source : null,
+    malaysiaWealth: isRecord(data.malaysia_wealth)
+      ? (data.malaysia_wealth as unknown as MalaysiaWealthState)
+      : undefined,
   };
 }
 
@@ -142,6 +156,7 @@ export async function pushCloudData(
         recurring: data.recurring,
         is_pro: Boolean(data.isPro),
         pro_source: data.proSource ?? null,
+        malaysia_wealth: data.malaysiaWealth ?? null,
       },
       updated_at: new Date().toISOString(),
     },
