@@ -271,7 +271,7 @@ export default function MalaysiaWealthPage() {
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs text-neutral-400">
-                ASB (RM)
+                ASB / ASN / RIA (RM)
               </label>
               <input
                 type="number"
@@ -321,7 +321,7 @@ export default function MalaysiaWealthPage() {
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-800/80 bg-neutral-900/50 p-4">
             <div>
-              <p className="text-xs text-neutral-400">Total ASB / ASM / TH</p>
+              <p className="text-xs text-neutral-400">Total ASNB / ASM / TH</p>
               <p className="mt-1 text-xl font-extrabold tabular-nums text-emerald-400">
                 {formatAmount(asbTotal)}
               </p>
