@@ -42,6 +42,7 @@ import {
   saveUserName,
 } from "../../lib/storage";
 import { downloadTextFile, transactionsToCsv } from "../../lib/export";
+import { pushCloudData, saveSyncUserId } from "../../lib/cloudSync";
 import { DATA_UPDATED_EVENT } from "../../components/QuickAddModal";
 import ProLockCard from "../../components/ProLockCard";
 
@@ -229,7 +230,32 @@ export default function ProfilePage() {
         saveUserName(parsed.displayName);
       }
       window.dispatchEvent(new CustomEvent(DATA_UPDATED_EVENT));
-      setBackupMsg("Backup restored successfully on this device.");
+
+      if (auth.user) {
+        try {
+          await pushCloudData(auth.user.id, {
+            displayName: auth.displayName ?? loadUserName(),
+            accounts: loadAccounts(),
+            transactions: loadTransactions(),
+            bills: loadBills(),
+            investments: loadInvestments(),
+            loans: loadLoans(),
+            budgets: loadBudgets(),
+            goals: loadGoals(),
+            recurring: loadRecurring(),
+            isPro,
+            proSource: localStorage.getItem("wealthos_pro_source"),
+          });
+          saveSyncUserId(auth.user.id);
+          setBackupMsg("Backup restored and synced to your account.");
+        } catch {
+          setBackupMsg(
+            "Backup restored on this device, but cloud sync failed. Keep WealthOS open and check your connection before signing out."
+          );
+        }
+      } else {
+        setBackupMsg("Backup restored successfully on this device.");
+      }
     } catch {
       setBackupMsg("Could not read that backup file. Please choose a valid WealthOS .json backup.");
     }

@@ -60,6 +60,9 @@ export function emptyCloudData(): CloudData {
 }
 
 export function cloudHasData(data: CloudData): boolean {
+  // A display name alone is not finance data. Counting it here made an
+  // otherwise empty cloud row "win" during initial sync and overwrite
+  // accounts and investments that had just been restored on the device.
   return (
     data.accounts.length > 0 ||
     data.transactions.length > 0 ||
@@ -68,8 +71,7 @@ export function cloudHasData(data: CloudData): boolean {
     data.loans.length > 0 ||
     data.budgets.length > 0 ||
     data.goals.length > 0 ||
-    data.recurring.length > 0 ||
-    Boolean(data.displayName)
+    data.recurring.length > 0
   );
 }
 
