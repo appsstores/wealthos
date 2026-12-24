@@ -71,6 +71,10 @@ export interface MalaysiaWealthState {
   tabungHajiBalance: number;
   asbDividendRate: number;
   includeAsbInNetWorth: boolean;
+  /** Private Retirement Scheme */
+  prsGrowth: number;
+  prsConservative: number;
+  includePrsInNetWorth: boolean;
   /** Manual extra LHDN relief claims per category for current tax year */
   manualTaxClaims: Partial<Record<TaxReliefCategory, number>>;
   /** Estimated marginal tax bracket % (e.g., 11, 19, 25) */
@@ -90,6 +94,9 @@ export function defaultMalaysiaWealth(): MalaysiaWealthState {
     tabungHajiBalance: 0,
     asbDividendRate: 5.25,
     includeAsbInNetWorth: false,
+    prsGrowth: 0,
+    prsConservative: 0,
+    includePrsInNetWorth: false,
     manualTaxClaims: {},
     marginalTaxRate: 11,
   };

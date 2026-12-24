@@ -104,6 +104,7 @@ export default function MalaysiaWealthPage() {
   const asbTotal =
     state.asbBalance + state.asmBalance + state.tabungHajiBalance;
   const asbAnnualDividend = asbTotal * (state.asbDividendRate / 100);
+  const prsTotal = (state.prsGrowth ?? 0) + (state.prsConservative ?? 0);
 
   return (
     <AppShell>
@@ -334,6 +335,79 @@ export default function MalaysiaWealthPage() {
                 +{formatAmount(asbAnnualDividend)}/yr
               </p>
             </div>
+          </div>
+        </section>
+
+        {/* PRS Section */}
+        <section className="rounded-3xl border border-neutral-800/90 bg-neutral-950 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
+                <PiggyBank className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-lg font-bold text-white sm:text-xl">
+                  PRS
+                </h2>
+                <p className="text-xs text-neutral-400">
+                  Private Retirement Scheme balances.
+                </p>
+              </div>
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs font-semibold text-neutral-200">
+              <input
+                type="checkbox"
+                checked={state.includePrsInNetWorth ?? false}
+                onChange={(e) =>
+                  update({ includePrsInNetWorth: e.target.checked })
+                }
+                className="accent-emerald-500"
+              />
+              Include in Net Worth
+            </label>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs text-neutral-400">
+                PRS Growth (RM)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={state.prsGrowth || ""}
+                onChange={(e) =>
+                  update({ prsGrowth: Number(e.target.value) || 0 })
+                }
+                placeholder="0.00"
+                className="w-full rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-3 text-sm font-semibold tabular-nums text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-neutral-400">
+                PRS Conservative (RM)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={state.prsConservative || ""}
+                onChange={(e) =>
+                  update({ prsConservative: Number(e.target.value) || 0 })
+                }
+                placeholder="0.00"
+                className="w-full rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-3 text-sm font-semibold tabular-nums text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-neutral-800/80 bg-neutral-900/50 p-4">
+            <p className="text-xs text-neutral-400">Total PRS</p>
+            <p className="mt-1 text-xl font-extrabold tabular-nums text-emerald-400">
+              {formatAmount(prsTotal)}
+            </p>
           </div>
         </section>
 

@@ -86,7 +86,13 @@ export function netWorth(
         malaysiaWealth.tabungHajiBalance
       : 0;
 
-  return cash + invested + epf + asb - owed - cardDebt;
+  const prs =
+    malaysiaWealth?.includePrsInNetWorth
+      ? (malaysiaWealth.prsGrowth ?? 0) +
+        (malaysiaWealth.prsConservative ?? 0)
+      : 0;
+
+  return cash + invested + epf + asb + prs - owed - cardDebt;
 }
 
 /**

@@ -81,7 +81,9 @@ export function cloudHasData(data: CloudData): boolean {
           data.malaysiaWealth.epfFleksibel > 0 ||
           data.malaysiaWealth.asbBalance > 0 ||
           data.malaysiaWealth.asmBalance > 0 ||
-          data.malaysiaWealth.tabungHajiBalance > 0)
+          data.malaysiaWealth.tabungHajiBalance > 0 ||
+          (data.malaysiaWealth.prsGrowth ?? 0) > 0 ||
+          (data.malaysiaWealth.prsConservative ?? 0) > 0)
     )
   );
 }
