@@ -1,6 +1,7 @@
 package com.appsstores.wealthos;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -10,6 +11,12 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.graphics.Color;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.LinearLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -49,7 +56,41 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         webView = new WebView(this);
-        setContentView(webView);
+
+        // Dark spacer sized from the system-bar insets. Padding the
+        // WebView alone was not reliable on newer Galaxy phones.
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.parseColor("#050507"));
+        View statusSpacer = new View(this);
+        statusSpacer.setBackgroundColor(Color.parseColor("#050507"));
+        root.addView(statusSpacer, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0));
+        root.addView(webView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int top = 0;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                top = insets.getInsets(WindowInsets.Type.statusBars()).top;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+            }
+            LinearLayout.LayoutParams params =
+                    (LinearLayout.LayoutParams) statusSpacer.getLayoutParams();
+            if (params.height != top) {
+                params.height = top;
+                statusSpacer.setLayoutParams(params);
+            }
+            return insets;
+        });
+        setContentView(root);
+        root.requestApplyInsets();
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    this::handleBack);
+        }
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -78,7 +119,7 @@ public class MainActivity extends Activity {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
                 intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
-                        "application/pdf", "image/jpeg", "image/png"});
+                        "application/pdf", "image/jpeg", "image/png", "application/json", "text/plain", "text/csv"});
                 intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 startActivityForResult(
                         Intent.createChooser(intent, "Choose files"),
@@ -201,13 +242,22 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
-    public void onBackPressed() {
+    private void handleBack() {
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
-            super.onBackPressed();
+            new AlertDialog.Builder(this)
+                    .setTitle("Quit app?")
+                    .setMessage("Do you want to quit WealthOS?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Quit", (dialog, which) -> finish())
+                    .show();
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        handleBack();
     }
 
     @Override
