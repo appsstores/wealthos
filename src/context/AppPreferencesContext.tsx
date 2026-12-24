@@ -22,6 +22,7 @@ import { setActiveFormatOptions } from "../lib/finance";
 
 const PIN_HASH_KEY = "wealthos_pin_hash";
 const PRO_UNLOCKED_KEY = "wealthos_pro_lifetime";
+const ANDROID_TESTER_KEY = "wealthos_android_tester_build";
 
 async function sha256Hex(value: string): Promise<string> {
   if (typeof window !== "undefined" && window.crypto?.subtle) {
@@ -81,9 +82,10 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [localPro, setLocalPro] = useState(false);
   const [cloudPro, setCloudPro] = useState(false);
+  const [testerPro, setTesterPro] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
 
-  const isPro = localPro || cloudPro;
+  const isPro = localPro || cloudPro || testerPro;
   // Non-Pro users are restricted to Malaysian Ringgit (MYR).
   const effectiveCurrency: CurrencyCode = isPro ? currency : "MYR";
 
@@ -112,8 +114,24 @@ export function AppPreferencesProvider({ children }: { children: ReactNode }) {
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
 
-    // Open Quick Log directly when launched from Android Home Screen Widget (?quickadd=1).
+    // The Play closed-test Android shell identifies itself once. Tester
+    // Premium is time-boxed by a remote config file so it ends after the
+    // closed-testing period and never becomes a lifetime unlock.
     const params = new URLSearchParams(window.location.search);
+    if (params.get("wealthosAndroidTester") === "1") {
+      localStorage.setItem(ANDROID_TESTER_KEY, "true");
+    }
+    if (localStorage.getItem(ANDROID_TESTER_KEY) === "true") {
+      fetch("/tester-premium.json", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((config: { enabled?: boolean; expiresAt?: string | null } | null) => {
+          const expiresAt = config?.expiresAt ? Date.parse(config.expiresAt) : NaN;
+          setTesterPro(Boolean(config?.enabled && Number.isFinite(expiresAt) && Date.now() < expiresAt));
+        })
+        .catch(() => setTesterPro(false));
+    }
+
+    // Open Quick Log directly when launched from Android Home Screen Widget (?quickadd=1).
     if (params.get("quickadd") === "1") {
       setQuickAddOpen(true);
     }

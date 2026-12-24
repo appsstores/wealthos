@@ -35,7 +35,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
 
     public static final String WEALTHOS_URL =
-            "https://wealthos-harz3.vercel.app";
+            "https://wealthos-harz3.vercel.app/?wealthosAndroidTester=1";
 
     private WebView webView;
 
